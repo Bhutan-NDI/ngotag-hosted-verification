@@ -344,6 +344,16 @@ jobs:
             git -C deployment-config show "origin/main:$CONFIG_PATH" > "$RUNNER_TEMP/latest-manifest.json"
             sh .github/scripts/validate-deployment-manifest.sh "$CONTRACT" "$TARGET_ENVIRONMENT" "$RUNNER_TEMP/latest-manifest.json"
             sh .github/scripts/select-rollback-target.sh "$CONTRACT" "$TARGET_ENVIRONMENT" "$RUNNER_TEMP/latest-manifest.json" > "$RUNNER_TEMP/rollback.env"
+            # The operator confirmed the move from the trigger's snapshot. If a deployment landed since, the newest ledger
+            # steps back from a different release, so refuse and let the operator confirm the current state again.
+            snapshot="$(sh .github/scripts/select-rollback-target.sh "$CONTRACT" "$TARGET_ENVIRONMENT" "$MANIFEST" | grep -E '^(current_tag|target_tag)=')" || {
+              echo "the ledger at the trigger has no release to roll back to; run make rollback-$TARGET_ENVIRONMENT again" >&2
+              exit 1
+            }
+            test "$snapshot" = "$(grep -E '^(current_tag|target_tag)=' "$RUNNER_TEMP/rollback.env")" || {
+              echo "the ledger changed after the rollback was triggered; run make rollback-$TARGET_ENVIRONMENT again" >&2
+              exit 1
+            }
             target_tag="$(sed -n 's/^target_tag=//p' "$RUNNER_TEMP/rollback.env")"
             target_version="$(sed -n 's/^target_version=//p' "$RUNNER_TEMP/rollback.env")"
             current_tag="$(sed -n 's/^current_tag=//p' "$RUNNER_TEMP/rollback.env")"
@@ -421,7 +431,11 @@ jobs:
           fi
           echo "ARTIFACT_SHA256=$sha" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/site"
-          tar -xzf "$BUNDLE_DIR/$ARTIFACT" -C "$RUNNER_TEMP/site" --no-same-owner
+          # -m stamps every file with the extraction time. `aws s3 sync` uploads a file when its size differs or
+          # the local copy is newer than the object, so files that keep their build time (older than what is in the
+          # bucket, as in a rollback or a Prod promotion after a later Prod deployment) would be skipped when the size
+          # is unchanged, for example a page whose only change is a same-length chunk hash.
+          tar -xzmf "$BUNDLE_DIR/$ARTIFACT" -C "$RUNNER_TEMP/site" --no-same-owner
           test -f "$RUNNER_TEMP/site/v/_.html" && test -f "$RUNNER_TEMP/site/404.html"
           test ! -e "$RUNNER_TEMP/site/config.json" || {
             echo "the bundle must not contain config.json; it belongs to the environment" >&2
