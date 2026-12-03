@@ -1,6 +1,8 @@
 #!/bin/sh
 
-# Starts a release for one environment. Run it through `make deploy-<environment>`.
+# Starts a release for one environment. Run it through `make deploy-<environment>`,
+# or through `make rollback-<environment>` to return the environment to the release
+# it ran before the current one (no build, no new release; see ACTION below).
 #
 # QA releases the current head of develop and Stage the current head of main. Prod
 # promotes the bundle Stage runs, as recorded in the private Stage ledger, and asks for typed confirmation.
@@ -14,6 +16,7 @@
 #   DEPLOYMENT_CONFIG_REPOSITORY   owner/name of the private manifest repository
 #   DEPLOY_WAIT                    true (default) watches the workflow run
 #   CONFIRM                        set to the environment name to skip the Prod prompt
+#   ACTION                         deploy (default) | rollback
 
 set -eu
 
@@ -22,6 +25,8 @@ scripts=.github/scripts
 environment=${DEPLOY_ENV:?DEPLOY_ENV is required}
 config_repository=${DEPLOYMENT_CONFIG_REPOSITORY:-}
 deploy_wait=${DEPLOY_WAIT:-true}
+action=${ACTION:-deploy}
+case "$action" in deploy | rollback) ;; *) echo "ACTION must be deploy or rollback" >&2; exit 1 ;; esac
 
 for tool in gh jq git base64 cut date; do
   command -v "$tool" >/dev/null || { echo "$tool is required" >&2; exit 1; }
@@ -40,7 +45,7 @@ tag_prefix=$(jq -er --arg environment "$environment" '.environments[$environment
 channel=$(jq -er --arg environment "$environment" '.environments[$environment].channel' "$contract")
 
 test "$(git rev-parse --abbrev-ref HEAD)" = "$required_branch" || {
-  echo "deploy-$environment must be run from $required_branch" >&2
+  echo "$action-$environment must be run from $required_branch" >&2
   exit 1
 }
 test -z "$(git status --porcelain)" || { echo "working tree must be clean before deployment" >&2; exit 1; }
@@ -62,7 +67,28 @@ read_manifest() {
 }
 read_manifest "$environment" "$work/manifest.json"
 
-if [ "$channel" = "stable" ]; then
+if [ "$action" = "rollback" ]; then
+  # The release before the current one, from the ledger. The workflow repeats this from the newest ledger.
+  sh "$scripts/select-rollback-target.sh" "$contract" "$environment" "$work/manifest.json" > "$work/rollback.env"
+  current_release=$(sed -n 's/^current_tag=//p' "$work/rollback.env")
+  target_release=$(sed -n 's/^target_tag=//p' "$work/rollback.env")
+  target_sha=$(sed -n 's/^target_commit=//p' "$work/rollback.env")
+  gh release view "$target_release" --json isDraft --jq '.isDraft == false' | grep -qx true || {
+    echo "$target_release is not a published release" >&2
+    exit 1
+  }
+  echo "This returns $environment from $current_release to $target_release (commit $target_sha). Nothing is built or deleted."
+  if [ "$channel" = "stable" ]; then
+    confirmation=${CONFIRM:-}
+    if [ "$confirmation" != "$environment" ]; then
+      printf 'Type %s to continue: ' "$environment"
+      read -r confirmation
+    fi
+    test "$confirmation" = "$environment" || { echo "not confirmed; nothing was rolled back" >&2; exit 1; }
+  fi
+  # The tag sits on the current branch head, like a deploy: the workflow runs this commit's scripts.
+  source_sha=$(git rev-parse HEAD)
+elif [ "$channel" = "stable" ]; then
   source_environment=$(jq -er '.environments.prod.promote_from' "$contract")
   read_manifest "$source_environment" "$work/source.json"
   jq -e '.release.deployed | type == "object" and (.github_release | type == "string") and (.commit | type == "string")
@@ -93,10 +119,15 @@ else
   source_sha=$(git rev-parse HEAD)
 fi
 
-sh "$scripts/wait-for-ci.sh" "$repository" "$source_sha" "$contract"
+# A rollback redeploys a bundle that already passed CI, so a failing check on the branch head must not stop it.
+if [ "$action" != "rollback" ]; then
+  sh "$scripts/wait-for-ci.sh" "$repository" "$source_sha" "$contract"
+fi
 
 source_short=$(printf '%s' "$source_sha" | cut -c1-12)
-release_tag="${tag_prefix}${manifest_ref}-${source_short}-$(date -u +%Y%m%dT%H%M%SZ)"
+trigger_marker=
+if [ "$action" = "rollback" ]; then trigger_marker=rollback-; fi
+release_tag="${tag_prefix}${trigger_marker}${manifest_ref}-${source_short}-$(date -u +%Y%m%dT%H%M%SZ)"
 git check-ref-format "refs/tags/$release_tag" >/dev/null
 
 set +e
