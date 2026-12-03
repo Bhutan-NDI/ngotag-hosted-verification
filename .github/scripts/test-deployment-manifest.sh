@@ -58,6 +58,13 @@ check_manifest prod "$work/prod.json" || { echo "rejected a valid Prod manifest"
 jq '.release.deployed = {version: "0.1.0-rc.1"}' "$work/stage.json" > "$work/ledger.json"
 check_manifest stage "$work/ledger.json" || { echo "rejected a manifest with a ledger entry" >&2; exit 1; }
 
+# A ledger may carry the releases that ran before the current one.
+history_entry='{version: "0.1.0-rc.1", github_release: "hosted-verification/v0.1.0-rc.1", artifact_sha256: ("a" * 64), commit: ("1" * 40)}'
+jq ".release.history = [$history_entry]" "$work/stage.json" > "$work/history.json"
+check_manifest stage "$work/history.json" || { echo "rejected a manifest with a ledger history" >&2; exit 1; }
+jq ".release.history = [$history_entry]" "$work/prod.json" > "$work/prod-history.json"
+check_manifest prod "$work/prod-history.json" || { echo "rejected a Prod manifest with a ledger history" >&2; exit 1; }
+
 rejects() {
   environment=$1
   base=$2
@@ -84,5 +91,11 @@ rejects prod "$work/prod.json" "build values" '.deployment.build_values = {}'
 rejects prod "$work/prod.json" "a next_version" '.release.next_version = "0.1.0"'
 rejects qa "$work/qa.json" "QA released from main" '.deployment.allowed_branch = "main"'
 rejects qa "$work/qa.json" "a Prod-style release" '.release = {deployed: null}'
+rejects stage "$work/history.json" "a history that is not a list" '.release.history = {}'
+rejects stage "$work/history.json" "a history entry without a checksum" 'del(.release.history[0].artifact_sha256)'
+rejects stage "$work/history.json" "a history entry with a short commit" '.release.history[0].commit = "abc"'
+rejects stage "$work/history.json" "a history entry without a release" 'del(.release.history[0].github_release)'
+rejects stage "$work/history.json" "more than twenty history entries" '.release.history = [range(0; 21) as $i | .release.history[0]]'
+rejects stage "$work/history.json" "an unknown release key" '.release.rollback = true'
 
 echo "deployment manifest: all tests passed"

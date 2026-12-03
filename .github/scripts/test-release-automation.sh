@@ -19,6 +19,7 @@ sh "$scripts/validate-workflow-contract.sh" .github/hosted-verification-release-
   .github/workflows/deploy-hosted-verification.yml .github/workflows Makefile
 sh "$scripts/test-workflow-contract.sh"
 sh "$scripts/test-deployment-manifest.sh"
+sh "$scripts/test-rollback.sh"
 sh "$scripts/test-resolve-release-version.sh"
 sh "$scripts/test-check-release-notes.sh"
 sh "$scripts/test-selectors.sh"

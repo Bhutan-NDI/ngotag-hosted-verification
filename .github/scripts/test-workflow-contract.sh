@@ -51,6 +51,18 @@ fresh target
 sed '/^deploy-prod:/,/^$/d' Makefile > "$work/Makefile"
 rejects "a missing Make target" target "$work/Makefile"
 
+fresh rollback-target
+sed '/^rollback-prod:/,/^$/d' Makefile > "$work/Makefile.rollback"
+rejects "a missing rollback target" rollback-target "$work/Makefile.rollback"
+
+fresh rollback-env
+sed 's/ACTION=rollback DEPLOY_ENV=stage /ACTION=rollback DEPLOY_ENV=qa /' Makefile > "$work/Makefile.rollback-env"
+rejects "a rollback target for the wrong environment" rollback-env "$work/Makefile.rollback-env"
+
+fresh rollback-action
+sed 's/ACTION=rollback DEPLOY_ENV=qa /DEPLOY_ENV=qa /' Makefile > "$work/Makefile.rollback-action"
+rejects "a rollback target that does not set the rollback action" rollback-action "$work/Makefile.rollback-action"
+
 fresh env
 sed 's/DEPLOY_ENV=stage /DEPLOY_ENV=qa /' Makefile > "$work/Makefile.env"
 rejects "a Make target for the wrong environment" env "$work/Makefile.env"

@@ -6,6 +6,9 @@ run-name: Deploy hosted verification [${{ github.ref_name }}]
 # these trigger tags; CI keeps the globs synchronized with
 # .github/hosted-verification-release-contract.json.
 #
+# `make rollback-<environment>` triggers the same workflow with a rollback tag: nothing is built or released, and the
+# environment returns to the release recorded before its current one, from that release's own bundle.
+#
 # QA builds the current develop head and Stage the current main head into one site bundle. Prod never
 # rebuilds: it copies the exact bundle Stage runs, checked against the checksum in
 # the private ledger. The hosting and the deploy role live in ndi-iac-tf; the
@@ -42,6 +45,7 @@ jobs:
       manifest_ref: ${{ steps.release.outputs.manifest_ref }}
       source_sha: ${{ steps.release.outputs.source_sha }}
       trigger_time: ${{ steps.release.outputs.trigger_time }}
+      action: ${{ steps.release.outputs.action }}
     steps:
       # Actions are pinned to a commit SHA (as in ngotag-studio): later jobs can assume the deploy role.
       - name: Check out tagged source
@@ -69,8 +73,15 @@ jobs:
           channel="$(jq -er --arg environment "$target_environment" '.environments[$environment].channel' "$contract")"
           tag_prefix="$(jq -er --arg environment "$target_environment" '.environments[$environment].tag_prefix' "$contract")"
 
+          # A rollback tag has `rollback-` after the environment prefix, so each environment still accepts only its own tags.
+          action=deploy
+          tag_rest="${GITHUB_REF_NAME#"$tag_prefix"}"
+          if [[ "$tag_rest" == rollback-* ]]; then
+            action=rollback
+            tag_rest="${tag_rest#rollback-}"
+          fi
           tag_pattern='^([0-9a-f]{40})-([0-9a-f]{12})-([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z$'
-          [[ "${GITHUB_REF_NAME#"$tag_prefix"}" =~ $tag_pattern ]] || {
+          [[ "$tag_rest" =~ $tag_pattern ]] || {
             echo "release tag does not match the Makefile contract" >&2
             exit 1
           }
@@ -101,11 +112,12 @@ jobs:
             echo "manifest_ref=$manifest_ref"
             echo "source_sha=$GITHUB_SHA"
             echo "trigger_time=$trigger_time"
+            echo "action=$action"
           } >> "$GITHUB_OUTPUT"
 
   build:
     needs: resolve
-    if: needs.resolve.outputs.channel != 'stable'
+    if: needs.resolve.outputs.channel != 'stable' && needs.resolve.outputs.action != 'rollback'
     name: Build site bundle (${{ needs.resolve.outputs.target_environment }})
     runs-on: ubuntu-latest
     environment: ${{ needs.resolve.outputs.target_environment }}
@@ -158,8 +170,8 @@ jobs:
             exit 1
           }
           # Ledger updates are expected; any other change since the trigger must be redeployed.
-          test "$(jq -cS 'del(.release.deployed)' "$manifest")" = \
-            "$(git -C deployment-config show "origin/main:$CONFIG_PATH" | jq -cS 'del(.release.deployed)')" || {
+          test "$(jq -cS 'del(.release.deployed, .release.history)' "$manifest")" = \
+            "$(git -C deployment-config show "origin/main:$CONFIG_PATH" | jq -cS 'del(.release.deployed, .release.history)')" || {
             echo "the manifest changed after the release was triggered; run make deploy-$TARGET_ENVIRONMENT again" >&2
             exit 1
           }
@@ -201,7 +213,8 @@ jobs:
     needs: [resolve, build]
     if: >-
       !cancelled() && needs.resolve.result == 'success' &&
-      (needs.build.result == 'success' || (needs.build.result == 'skipped' && needs.resolve.outputs.channel == 'stable'))
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' &&
+        (needs.resolve.outputs.channel == 'stable' || needs.resolve.outputs.action == 'rollback')))
     name: Deploy (${{ needs.resolve.outputs.target_environment }})
     runs-on: ubuntu-latest
     environment: ${{ needs.resolve.outputs.target_environment }}
@@ -217,6 +230,7 @@ jobs:
     env:
       TARGET_ENVIRONMENT: ${{ needs.resolve.outputs.target_environment }}
       CHANNEL: ${{ needs.resolve.outputs.channel }}
+      ACTION: ${{ needs.resolve.outputs.action }}
       MANIFEST_REF: ${{ needs.resolve.outputs.manifest_ref }}
       TRIGGER_TIME: ${{ needs.resolve.outputs.trigger_time }}
       CONFIG_REPOSITORY: ${{ secrets.DEPLOYMENT_CONFIG_REPOSITORY }}
@@ -230,7 +244,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # A rollback redeploys a bundle CI already passed when it was released, so a failing check on the
+      # current branch head must not stop it.
       - name: Require successful CI for the exact source commit
+        if: needs.resolve.outputs.action != 'rollback'
         shell: sh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -269,8 +286,8 @@ jobs:
             exit 1
           }
           # Ledger updates are expected; any other change since the trigger must be redeployed.
-          test "$(jq -cS 'del(.release.deployed)' "$manifest")" = \
-            "$(git -C deployment-config show "origin/main:$CONFIG_PATH" | jq -cS 'del(.release.deployed)')" || {
+          test "$(jq -cS 'del(.release.deployed, .release.history)' "$manifest")" = \
+            "$(git -C deployment-config show "origin/main:$CONFIG_PATH" | jq -cS 'del(.release.deployed, .release.history)')" || {
             echo "the manifest changed after the release was triggered; run make deploy-$TARGET_ENVIRONMENT again" >&2
             exit 1
           }
@@ -287,7 +304,7 @@ jobs:
             echo "::add-mask::$private_name"
           done
 
-          if [ "$CHANNEL" = "stable" ]; then
+          if [ "$CHANNEL" = "stable" ] && [ "$ACTION" != "rollback" ]; then
             source_environment="$(jq -er '.environments.prod.promote_from' "$CONTRACT")"
             source_manifest="$RUNNER_TEMP/source-manifest.json"
             # The newest Stage ledger is the promotion source, not the trigger's snapshot.
@@ -308,7 +325,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Download the bundle built by this run
-        if: needs.resolve.outputs.channel != 'stable'
+        if: needs.resolve.outputs.channel != 'stable' && needs.resolve.outputs.action != 'rollback'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: hosted-verification-bundle
@@ -321,6 +338,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [ "$ACTION" = "rollback" ]; then
+            # The release before the current one, from the ledger: no build, no new release.
+            # Read the newest ledger, not the trigger's snapshot: a release that landed since then moves the target.
+            git -C deployment-config show "origin/main:$CONFIG_PATH" > "$RUNNER_TEMP/latest-manifest.json"
+            sh .github/scripts/validate-deployment-manifest.sh "$CONTRACT" "$TARGET_ENVIRONMENT" "$RUNNER_TEMP/latest-manifest.json"
+            sh .github/scripts/select-rollback-target.sh "$CONTRACT" "$TARGET_ENVIRONMENT" "$RUNNER_TEMP/latest-manifest.json" > "$RUNNER_TEMP/rollback.env"
+            target_tag="$(sed -n 's/^target_tag=//p' "$RUNNER_TEMP/rollback.env")"
+            target_version="$(sed -n 's/^target_version=//p' "$RUNNER_TEMP/rollback.env")"
+            current_tag="$(sed -n 's/^current_tag=//p' "$RUNNER_TEMP/rollback.env")"
+            sed -n 's/^record=//p' "$RUNNER_TEMP/rollback.env" > "$RUNNER_TEMP/rollback-record.json"
+            # The release must still be published, and be the commit the ledger says it was.
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$target_tag" > "$RUNNER_TEMP/rollback-release.json"
+            jq -e --slurpfile record "$RUNNER_TEMP/rollback-record.json" \
+              '.draft == false and .target_commitish == $record[0].commit' "$RUNNER_TEMP/rollback-release.json" >/dev/null || {
+              echo "$target_tag is not a published release of the commit the ledger records" >&2
+              exit 1
+            }
+            {
+              echo "ROLLBACK_TARGET=$target_tag"
+              echo "ROLLBACK_FROM=$current_tag"
+              echo "ROLLBACK_SHA256=$(sed -n 's/^target_sha256=//p' "$RUNNER_TEMP/rollback.env")"
+              echo "ROLLBACK_RECORD=$RUNNER_TEMP/rollback-record.json"
+            } >> "$GITHUB_ENV"
+            {
+              echo "version=$target_version"
+              echo "release_tag=$target_tag"
+              echo "previous_tag=$current_tag"
+              echo "reuse=false"
+            } | tee -a "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$CHANNEL" = "stable" ]; then
             jq -e --arg sha "$GITHUB_SHA" '
               .release.deployed | type == "object" and .commit == $sha and
@@ -354,11 +402,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$CHANNEL" = "stable" ]; then
+          if [ "$ACTION" = "rollback" ] || [ "$CHANNEL" = "stable" ]; then
+            # Prod copies Stage's bundle and a rollback copies the earlier release's bundle: both are
+            # taken from a GitHub release and checked against the checksum in the private ledger.
+            if [ "$ACTION" = "rollback" ]; then
+              from_release="$ROLLBACK_TARGET"
+              expected="$ROLLBACK_SHA256"
+            else
+              from_release="$PROMOTED_FROM"
+              expected="$(jq -r '.release.deployed.artifact_sha256' "$SOURCE_MANIFEST")"
+            fi
             mkdir -p "$BUNDLE_DIR"
-            gh release download "$PROMOTED_FROM" --repo "$GITHUB_REPOSITORY" --dir "$BUNDLE_DIR" \
+            gh release download "$from_release" --repo "$GITHUB_REPOSITORY" --dir "$BUNDLE_DIR" \
               --pattern "$ARTIFACT" --pattern "$ARTIFACT.sha256"
-            expected="$(jq -r '.release.deployed.artifact_sha256' "$SOURCE_MANIFEST")"
             sha="$(sh .github/scripts/verify-artifact.sh "$BUNDLE_DIR" "$ARTIFACT" "$expected")"
           else
             sha="$(sh .github/scripts/verify-artifact.sh "$BUNDLE_DIR" "$ARTIFACT")"
@@ -376,6 +432,7 @@ jobs:
       # rejected note can never leave an environment deployed without a release.
       # App tokens expire after an hour, so publishing mints a fresh one later.
       - name: Create release-notes GitHub App token
+        if: needs.resolve.outputs.action != 'rollback'
         id: notes_token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -386,6 +443,7 @@ jobs:
           permission-contents: write
 
       - name: Prepare and check release notes
+        if: needs.resolve.outputs.action != 'rollback'
         shell: bash
         env:
           GH_TOKEN: ${{ steps.notes_token.outputs.token }}
@@ -449,6 +507,7 @@ jobs:
           curl -fsS "$SITE_URL/config.json" | jq -e '.platformApiUrl | startswith("https://")' >/dev/null
 
       - name: Create release-publisher GitHub App token
+        if: needs.resolve.outputs.action != 'rollback'
         id: release_token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
         with:
@@ -459,6 +518,7 @@ jobs:
           permission-contents: write
 
       - name: Publish GitHub Release
+        if: needs.resolve.outputs.action != 'rollback'
         shell: bash
         env:
           GH_TOKEN: ${{ steps.release_token.outputs.token }}
@@ -490,6 +550,18 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
+          if [ "$ACTION" = "rollback" ]; then
+            # The earlier release returns as the deployed one, marked as a rollback of the release it replaced.
+            jq --arg manifest_commit "$MANIFEST_COMMIT" \
+              --arg rolled_back_from "$ROLLBACK_FROM" \
+              --arg workflow_run "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+              --arg deployed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              '. + {manifest_commit: $manifest_commit, workflow_run: $workflow_run, deployed_at: $deployed_at,
+                    rollback: true, rolled_back_from: $rolled_back_from}' "$ROLLBACK_RECORD" > "$RUNNER_TEMP/deployed.json"
+            LEDGER_MODE=rollback VALIDATED_MANIFEST="$MANIFEST" DEPLOYED_RECORD="$RUNNER_TEMP/deployed.json" \
+              ENVIRONMENT="$TARGET_ENVIRONMENT" bash .github/scripts/record-deployment.sh
+            exit 0
+          fi
           jq -n \
             --arg version "$VERSION" \
             --arg github_release "$RELEASE_TAG" \
@@ -512,5 +584,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
         run: |
+          if [ "$ACTION" = "rollback" ]; then
+            printf '### Hosted verification %s rolled back\n\nBack to: %s/%s/releases/tag/%s\n' \
+              "$TARGET_ENVIRONMENT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           printf '### Hosted verification %s deployed\n\nRelease: %s/%s/releases/tag/%s\n' \
             "$TARGET_ENVIRONMENT" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
