@@ -40,6 +40,13 @@ done
 for environment in $(jq -r '.environments | keys[]' "$contract"); do
   grep -q "^deploy-$environment:" "$makefile" || fail "the Makefile has no deploy-$environment target"
   grep -q "DEPLOY_ENV=$environment " "$makefile" || fail "deploy-$environment does not set DEPLOY_ENV=$environment"
+  # The rollback target triggers the same workflow for the same environment, with ACTION=rollback.
+  grep -q "^rollback-$environment:" "$makefile" || fail "the Makefile has no rollback-$environment target"
+  recipe=$(awk -v t="rollback-$environment:" 'index($0, t) == 1 { on = 1; next } /^$/ { on = 0 } on' "$makefile")
+  case "$recipe" in
+    *"ACTION=rollback DEPLOY_ENV=$environment "*) ;;
+    *) fail "rollback-$environment does not set ACTION=rollback DEPLOY_ENV=$environment" ;;
+  esac
 done
 
 # True when the push of a tag can start the workflow: `on: push`, a list with push, a push

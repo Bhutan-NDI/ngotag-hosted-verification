@@ -36,9 +36,17 @@ jq -e --arg environment "$environment" --slurpfile contract "$contract" '
     .enabled == true and
     (.release | type == "object") and
     (if $promotes
-      then (.release | keys == ["deployed"])
-      else (.release | keys == ["deployed", "next_version"]) and (.release.next_version | semver) end) and
+      then ((.release | keys) - ["history"]) == ["deployed"]
+      else ((.release | keys) - ["history"]) == ["deployed", "next_version"] and (.release.next_version | semver) end) and
     (.release.deployed == null or (.release.deployed | type == "object")) and
+    # The releases this environment ran before the current one, newest first. A rollback redeploys the
+    # newest entry, so each carries what is needed to fetch and check its bundle.
+    (.release.history == null or (.release.history | type == "array" and length <= 20 and all(.[];
+      type == "object" and
+      (.version | type == "string" and length > 0) and
+      (.github_release | type == "string" and length > 0) and
+      (.artifact_sha256 | type == "string" and test("^[0-9a-f]{64}$")) and
+      (.commit | type == "string" and test("^[0-9a-f]{40}$"))))) and
     (.deployment | type == "object") and
     ((.deployment | keys) == (if $promotes
       then ["allowed_branch", "aws_region", "bucket", "site_url"]
