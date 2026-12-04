@@ -170,7 +170,10 @@ export function HostedFlow({ hostedId, apiBaseUrl, mode }: Props) {
     return () => clearTimeout(t);
   }, [view, mode]);
 
+  // Phone only: there the page hides because the wallet took over. On web the link opens a new tab,
+  // which hides this one too, so "opening" just times out back to the QR (still polling).
   useEffect(() => {
+    if (mode === "web") return;
     if (view !== "opening" && view !== "still-opening") return;
     const onHide = () => {
       if (document.visibilityState === "hidden") dispatch({ type: "page-hidden" });
@@ -182,7 +185,7 @@ export function HostedFlow({ hostedId, apiBaseUrl, mode }: Props) {
       document.removeEventListener("visibilitychange", onHide);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, [view]);
+  }, [view, mode]);
 
   const deepLink = session?.deepLinkURL;
   const openWallet = useCallback(() => {
@@ -190,6 +193,8 @@ export function HostedFlow({ hostedId, apiBaseUrl, mode }: Props) {
     dispatch({ type: "tap-deep-link" });
     window.location.href = deepLink;
   }, [deepLink]);
+  // Web: the link itself opens the wallet in a new tab, so only the tap is recorded here.
+  const noteDeepLinkTap = useCallback(() => dispatch({ type: "tap-deep-link" }), []);
 
   /* -- 5. Same page open in two tabs: only one returns with the code --------- */
   useEffect(() => {
@@ -247,6 +252,7 @@ export function HostedFlow({ hostedId, apiBaseUrl, mode }: Props) {
         mode={mode}
         session={session}
         onOpenWallet={openWallet}
+        onTapDeepLink={noteDeepLinkTap}
         onShowQr={() => dispatch({ type: "show-qr" })}
         onHideQr={() => dispatch({ type: "hide-qr" })}
       />

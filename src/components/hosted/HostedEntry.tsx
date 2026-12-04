@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { deviceMode } from "@/lib/device";
 import { isHostedId } from "@/lib/platform";
 import { loadConfig } from "@/lib/runtimeConfig";
 import type { DeviceMode } from "@/lib/types";
 import { HostedFlow } from "./HostedFlow";
 import { Frame, StateView } from "./views";
 
-const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|IEMobile|Opera Mini/i;
 const CONFIG_RETRY_MS = 3000;
 
 type Entry =
@@ -24,18 +24,6 @@ function hostedIdFromPath(pathname: string): string {
   } catch {
     return "";
   }
-}
-
-/**
- * Phone or laptop, decided in the browser; ?mode=web|mobile overrides it. The page always offers
- * both paths, so a wrong guess is never a dead end (HVP-SD §5.6).
- */
-function deviceMode(): DeviceMode {
-  const forced = new URLSearchParams(window.location.search).get("mode");
-  if (forced === "web" || forced === "mobile") return forced;
-  const ua = navigator.userAgent;
-  const iPadOs = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
-  return MOBILE_UA.test(ua) || iPadOs ? "mobile" : "web";
 }
 
 /** Static entry: reads the URL and /config.json in the browser, then starts the flow. */
