@@ -4,7 +4,7 @@ import { StateView, Frame } from "@/components/hosted/views";
 
 export default function NotFound() {
   return (
-    <Frame>
+    <Frame mode="web">
       <StateView view="not-found" mode="web" />
     </Frame>
   );

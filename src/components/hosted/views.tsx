@@ -1,7 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { View } from "@/lib/flow";
 import { Fmt, useI18n } from "@/lib/i18n/client";
 import { returnHref } from "@/lib/platform";
@@ -12,6 +12,7 @@ import {
   cx,
   Divider,
   DoneIcon,
+  DownloadBlock,
   LanguageToggle,
   MobileFooter,
   NdiMark,
@@ -21,8 +22,9 @@ import {
   ScanSteps,
   Spinner,
   StatusIcon,
-  WebFooter,
+  type StatusIconName,
 } from "./ui";
+import { WebLayout } from "./web";
 
 export interface ViewActions {
   onOpenWallet?: () => void;
@@ -64,12 +66,22 @@ function ConnectCard({ mode, children }: { mode: DeviceMode; children: ReactNode
 }
 
 /** "Continue with Bhutan NDI Wallet" / "Scan with …" with an optional return line (DL-009). */
-function TitleStack({ title, session, showReturn }: { title: string; session?: PublicSession; showReturn: boolean }) {
+function TitleStack({
+  title,
+  session,
+  showReturn,
+  web,
+}: {
+  title: string;
+  session?: PublicSession;
+  showReturn: boolean;
+  web?: boolean;
+}) {
   const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-1 text-center">
       <h1 className="text-[19px] font-semibold leading-tight text-ink">
-        <Fmt text={title} values={{ brand: <BrandName /> }} />
+        <Fmt text={title} values={{ brand: <BrandName tone={web ? "brand" : "mint"} /> }} />
       </h1>
       {showReturn && session && (
         <p className="text-[13px] leading-[18px] text-muted">
@@ -86,38 +98,47 @@ function TitleStack({ title, session, showReturn }: { title: string; session?: P
 
 /** Round QR badge: a 192px PNG export of NDI's QR logo (the source artwork is not in this repo). */
 const QR_LOGO = "/qr-logo.png";
-const QR_SIZE = 162;
+
+/** Phone: 203×197 frame, 162px code (Figma 8). Web: 289×281 frame, 232px code (Self Hosted Final). */
+const QR = {
+  sm: { frame: "h-[197px] w-[203px] rounded-[20px]", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
+  lg: { frame: "h-[281px] w-[289px] rounded-[24px]", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
+} as const;
 
 /**
- * Mint-bordered frame (Figma: 203×197, 3px, radius 20). Holds the QR code, or —
- * once the wallet has scanned — the "Scanned" status in its place, so the page
- * layout never moves and a used code can't be scanned again (DL-016).
+ * Mint-bordered frame. Holds the QR code, or — once the wallet has scanned — the "Scanned" status
+ * in its place, so the page layout never moves and a used code can't be scanned again (DL-016).
+ * The code sits on its own white tile so it stays scannable in dark mode.
  */
-function QrFrame({ session, scanned }: { session?: PublicSession; scanned: boolean }) {
+function QrFrame({ session, scanned, size = "sm" }: { session?: PublicSession; scanned: boolean; size?: "sm" | "lg" }) {
   const { t } = useI18n();
   const value = session?.proofRequestURL;
+  const q = QR[size];
   return (
-    <div className="flex h-[197px] w-[203px] shrink-0 flex-col items-center justify-center gap-3 rounded-[20px] border-3 border-mint p-4">
+    <div className={cx("flex shrink-0 flex-col items-center justify-center gap-3 border-3 border-mint bg-surface p-4", q.frame)}>
       {scanned ? (
         <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
           <Spinner />
           <div className="flex flex-col items-center gap-[5px] text-center">
-            <p className="text-[19px] font-semibold text-ink">{t.scanned}</p>
-            <p className="text-sm leading-5 text-muted">{t.scannedBody}</p>
+            <p className={cx(q.title, "font-semibold text-ink")}>{t.scanned}</p>
+            <p className={cx(q.body, "text-muted")}>{t.scannedBody}</p>
           </div>
         </div>
       ) : value ? (
         // The QR code carries the bare invitation only, never the deep link (DL-004).
         // Level H tolerates ~30% damage, so the centre badge stays scannable.
-        <QRCodeSVG
-          value={value}
-          size={QR_SIZE}
-          level="H"
-          fgColor="#000000"
-          title={t.qrTitle}
-          className="shrink-0"
-          imageSettings={{ src: QR_LOGO, width: 40, height: 40, excavate: false }}
-        />
+        <span className="rounded-md bg-white p-1">
+          <QRCodeSVG
+            value={value}
+            size={q.code}
+            level="H"
+            fgColor="#000000"
+            bgColor="#ffffff"
+            title={t.qrTitle}
+            className="block shrink-0"
+            imageSettings={{ src: QR_LOGO, width: q.badge, height: q.badge, excavate: false }}
+          />
+        </span>
       ) : (
         <Spinner />
       )}
@@ -187,45 +208,58 @@ function MobileConnect({ view, session, onOpenWallet, onShowQr, onHideQr }: Stat
   );
 }
 
-/** Desktop (Figma 3w, 9w): QR code first; "Scanned" replaces it in place. */
+/**
+ * Web view, right panel (Self Hosted Final 1–2): QR code first; "Scanned" replaces it in place.
+ * The scan steps and the video guide sit in the left panel (web.tsx).
+ */
 function WebScan({ view, session, onOpenWallet }: StateViewProps) {
   const { t } = useI18n();
   const scanned = view === "scanned";
   return (
-    <ConnectCard mode="web">
-      <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} />
-      <div className="flex flex-col items-center gap-3">
-        <QrFrame session={session} scanned={scanned} />
-        {/* The other path, so a wrong device guess is never a dead end (HVP-SD §5.6). */}
-        {session?.deepLinkURL && <OpenOnThisDevice disabled={scanned} onClick={onOpenWallet} />}
-      </div>
-      <ScanSteps size="lg" />
-      <WebFooter />
-    </ConnectCard>
+    <div className="animate-ndi-fade flex w-full max-w-[480px] flex-col items-center gap-8">
+      <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} web />
+      <QrFrame session={session} scanned={scanned} size="lg" />
+      {/* The other path, so a wrong device guess is never a dead end (HVP-SD §5.6). */}
+      {session?.deepLinkURL && <OpenOnThisDevice disabled={scanned} onClick={onOpenWallet} />}
+      <hr className="h-px w-80 max-w-full border-0 bg-line" />
+      <DownloadBlock />
+    </div>
   );
 }
 
 /**
- * "Using this phone or tablet? / Open Bhutan NDI" under the QR frame (Figma 3w). Greyed out and
- * disabled once the wallet has scanned, like the phone's Continue button (Figma 9w).
+ * "Have the Bhutan NDI app on this device? Open Bhutan NDI app →" under the QR frame. Greyed out
+ * and disabled once the wallet has scanned, like the phone's Continue button.
  */
 function OpenOnThisDevice({ disabled, onClick }: { disabled: boolean; onClick?: () => void }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center text-center text-[15px] leading-[22px]">
-      <p className={disabled ? "text-disabled" : "text-muted"}>{t.usingThisDevice}</p>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className={cx(
-          "rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-          disabled ? "cursor-not-allowed text-disabled" : "text-brand underline-offset-4 hover:underline",
-        )}
-      >
-        {t.openNdi}
-      </button>
-    </div>
+    <p className={cx("text-center text-sm leading-5", disabled ? "text-disabled" : "text-muted")}>
+      <Fmt
+        text={t.haveAppOnDevice}
+        values={{
+          open: (
+            <button
+              type="button"
+              onClick={onClick}
+              disabled={disabled}
+              className={cx(
+                "inline-flex items-center gap-1.5 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                disabled ? "cursor-not-allowed text-disabled" : "text-brand underline underline-offset-4",
+              )}
+            >
+              {t.openNdiApp}
+              <Asset
+                src="arrow-right-brand.svg"
+                width={16}
+                height={16}
+                className={disabled ? "opacity-40 grayscale" : undefined}
+              />
+            </button>
+          ),
+        }}
+      />
+    </p>
   );
 }
 
@@ -234,8 +268,9 @@ function OpenOnThisDevice({ disabled, onClick }: { disabled: boolean; onClick?: 
 /* ------------------------------------------------------------------------ */
 
 /**
- * Centred status card (Figma 2, 6, 7, 10–17). No language toggle and no footer.
- * Phone: 358px; desktop: 480px with a 400px column.
+ * Centred status screen (Figma 2, 6, 7, 10–17). Phone: its own 358px card, no language toggle and
+ * no footer. Web: no card of its own; it sits in the right panel of the web layout, which carries
+ * the footer.
  */
 export function Status({
   mode,
@@ -251,31 +286,67 @@ export function Status({
   children?: ReactNode;
 }) {
   const web = mode === "web";
-  return (
-    <section className={cx(cardBase, web ? "max-w-[480px] px-5 pb-8 pt-10 sm:px-10" : "max-w-[420px] px-5 pb-7 pt-9")}>
-      <div className="animate-ndi-fade flex flex-col items-center gap-5 text-center" role="status" aria-live="polite">
-        {icon}
-        <div className="flex flex-col items-center gap-2">
-          <h1 className="text-xl font-semibold leading-tight text-ink">{title}</h1>
-          {body && <p className="max-w-[400px] text-sm leading-[21px] text-muted">{body}</p>}
-        </div>
-        {children}
+  const content = (
+    <div
+      className={cx("animate-ndi-fade flex flex-col items-center text-center", web ? "w-full max-w-[440px] gap-6" : "gap-5")}
+      role="status"
+      aria-live="polite"
+    >
+      {icon}
+      <div className="flex flex-col items-center gap-2">
+        <h1 className={cx("font-semibold leading-tight text-ink", web ? "text-[22px]" : "text-xl")}>{title}</h1>
+        {body && (
+          <p className={cx("text-muted", web ? "text-[15px] leading-[22px]" : "max-w-[400px] text-sm leading-[21px]")}>
+            {body}
+          </p>
+        )}
       </div>
-    </section>
+      {children}
+    </div>
   );
+  if (web) return content;
+  return <section className={cx(cardBase, "max-w-[420px] px-5 pb-7 pt-9")}>{content}</section>;
 }
 
 /**
  * Every way back is a button the citizen presses (DL-019): the coded returnUrl while it is still
  * valid, otherwise redirectUri with `error=<reason>`. Never the bare redirectUri (DL-013).
  */
-function BackButton({ session, reason, label }: { session?: PublicSession; reason: ReturnReason; label?: string }) {
+function BackButton({
+  session,
+  reason,
+  label,
+  web,
+}: {
+  session?: PublicSession;
+  reason: ReturnReason;
+  label?: string;
+  web?: boolean;
+}) {
   const { t } = useI18n();
   if (!session) return null;
   return (
-    <PrimaryLink href={returnHref(session, reason)}>
+    <PrimaryLink href={returnHref(session, reason)} className={web ? "h-[57px] rounded-full text-[17px]" : undefined}>
       <Fmt text={label ?? t.returnTo} values={{ host: session.returnHost }} />
     </PrimaryLink>
+  );
+}
+
+/**
+ * "Go back" on the not-found screen. The page never learned the service (the first load was
+ * already a 404), so it cannot name it or build a return link; the browser's back step takes the
+ * citizen to the page they came from, normally the service. Hidden when there is nothing to go
+ * back to, e.g. a link opened in a new tab.
+ */
+function GoBackButton({ web }: { web?: boolean }) {
+  const { t } = useI18n();
+  const [canGoBack, setCanGoBack] = useState(false);
+  useEffect(() => setCanGoBack(window.history.length > 1), []);
+  if (!canGoBack) return null;
+  return (
+    <PrimaryButton flat onClick={() => window.history.back()} className={web ? "h-[57px] rounded-full text-[17px]" : undefined}>
+      {t.goBack}
+    </PrimaryButton>
   );
 }
 
@@ -283,20 +354,36 @@ function BackButton({ session, reason, label }: { session?: PublicSession; reaso
 /* Router                                                                    */
 /* ------------------------------------------------------------------------ */
 
+/** Web view: the left panel shows the scan steps while a code is on screen (Self Hosted Final 1, 2, 10). */
+const HOW_TO_SCAN_VIEWS: View[] = ["ready", "opening", "still-opening", "qr", "scanned", "reconnecting"];
+
 export function StateView(props: StateViewProps) {
+  const { view, mode } = props;
+  const screen = <Screen {...props} />;
+  if (mode !== "web") return screen;
+  return (
+    <WebLayout left={HOW_TO_SCAN_VIEWS.includes(view) ? "how-to-scan" : "hero"}>
+      {screen}
+    </WebLayout>
+  );
+}
+
+function Screen(props: StateViewProps) {
   const { t } = useI18n();
   const { view, mode, session } = props;
   const host = session?.returnHost ?? "";
+  const web = mode === "web";
+  const icon = (name: StatusIconName) => <StatusIcon name={name} size={web ? 62 : 56} />;
 
   switch (view) {
     case "ready":
     case "opening":
     case "still-opening":
     case "qr":
-      return mode === "web" ? <WebScan {...props} view="ready" /> : <MobileConnect {...props} />;
+      return web ? <WebScan {...props} view="ready" /> : <MobileConnect {...props} />;
 
     case "scanned":
-      return mode === "web" ? <WebScan {...props} /> : <MobileConnect {...props} />;
+      return web ? <WebScan {...props} /> : <MobileConnect {...props} />;
 
     // First paint: NDI branding only, no service name (Figma 2).
     case "loading":
@@ -307,12 +394,12 @@ export function StateView(props: StateViewProps) {
       return (
         <Status
           mode={mode}
-          icon={<StatusIcon name="smartphone" />}
+          icon={icon("smartphone")}
           title={<Fmt text={t.waitingTitle} values={{ brand: <BrandName /> }} />}
           body={<Fmt text={t.waitingBody} values={{ host }} />}
         >
           {/* Still pending, so no code yet: the citizen gave up waiting, `error=cancelled` (DL-019(2)). */}
-          <BackButton session={session} reason="cancelled" />
+          <BackButton session={session} reason="cancelled" web={web} />
         </Status>
       );
 
@@ -322,11 +409,11 @@ export function StateView(props: StateViewProps) {
       return (
         <Status
           mode={mode}
-          icon={<StatusIcon name="new-tab" />}
+          icon={icon("new-tab")}
           title={t.returnedTitle}
           body={<Fmt text={t.returnedBody} values={{ host }} />}
         >
-          <BackButton session={session} reason="unavailable" />
+          <BackButton session={session} reason="unavailable" web={web} />
           <p className="-mt-2 text-[13px] leading-[18px] text-muted">{t.closeTab}</p>
         </Status>
       );
@@ -344,69 +431,49 @@ export function StateView(props: StateViewProps) {
 
     case "declined":
       return (
-        <Status
-          mode={mode}
-          icon={<StatusIcon name="circle-x" />}
-          title={t.declinedTitle}
-          body={<Fmt text={t.declinedBody} values={{ host }} />}
-        >
-          <BackButton session={session} reason="declined" />
+        <Status mode={mode} icon={icon("circle-x")} title={t.declinedTitle} body={<Fmt text={t.declinedBody} values={{ host }} />}>
+          <BackButton session={session} reason="declined" web={web} />
         </Status>
       );
 
     case "failed":
       return (
-        <Status
-          mode={mode}
-          icon={<StatusIcon name="triangle-alert" />}
-          title={t.failedTitle}
-          body={<Fmt text={t.failedBody} values={{ host }} />}
-        >
-          <BackButton session={session} reason="failed" />
+        <Status mode={mode} icon={icon("triangle-alert")} title={t.failedTitle} body={<Fmt text={t.failedBody} values={{ host }} />}>
+          <BackButton session={session} reason="failed" web={web} />
         </Status>
       );
 
     case "expired":
       return (
-        <Status
-          mode={mode}
-          icon={<StatusIcon name="hourglass" />}
-          title={t.expiredTitle}
-          body={<Fmt text={t.expiredBody} values={{ host }} />}
-        >
+        <Status mode={mode} icon={icon("hourglass")} title={t.expiredTitle} body={<Fmt text={t.expiredBody} values={{ host }} />}>
           {/* A button only: the page never sends the citizen back on its own (DL-013). */}
-          <BackButton session={session} reason="expired" label={t.startAgainAt} />
+          <BackButton session={session} reason="expired" label={t.startAgainAt} web={web} />
         </Status>
       );
 
     // Scanned but unanswered until the deadline (DL-016, Figma 14).
     case "timed-out":
       return (
-        <Status
-          mode={mode}
-          icon={<StatusIcon name="clock" />}
-          title={t.timedOutTitle}
-          body={<Fmt text={t.timedOutBody} values={{ host }} />}
-        >
-          <BackButton session={session} reason="expired" label={t.startAgainAt} />
+        <Status mode={mode} icon={icon("clock")} title={t.timedOutTitle} body={<Fmt text={t.timedOutBody} values={{ host }} />}>
+          <BackButton session={session} reason="expired" label={t.startAgainAt} web={web} />
         </Status>
       );
 
-    // Unknown or already-expired link: no way back — the page never learned the host (DL-013, Figma 15).
+    // Unknown or already-expired link: the page never learned the host (DL-013, Figma 15), so the
+    // only way back is the browser's own back step.
     case "not-found":
-      return <Status mode={mode} icon={<StatusIcon name="link-off" />} title={t.notFoundTitle} body={t.notFoundBody} />;
+      return (
+        <Status mode={mode} icon={icon("link-off")} title={t.notFoundTitle} body={t.notFoundBody}>
+          <GoBackButton web={web} />
+        </Status>
+      );
 
     // Loaded, then the status check stopped finding it (Figma 17).
     case "gone":
       return (
-        <Status
-          mode={mode}
-          icon={<StatusIcon name="link-off" />}
-          title={t.notFoundTitle}
-          body={<Fmt text={t.goneBody} values={{ host }} />}
-        >
+        <Status mode={mode} icon={icon("link-off")} title={t.notFoundTitle} body={<Fmt text={t.goneBody} values={{ host }} />}>
           {/* Lost mid-flow: no code to hand over, so the reason is `unavailable` (DL-019). */}
-          <BackButton session={session} reason="unavailable" />
+          <BackButton session={session} reason="unavailable" web={web} />
         </Status>
       );
 
@@ -416,7 +483,17 @@ export function StateView(props: StateViewProps) {
   }
 }
 
-/** Page frame: the card on the canvas, 16px side gutters, 32px from the top (Figma). */
-export function Frame({ children }: { children: ReactNode; mode?: DeviceMode }) {
+/**
+ * Page frame. Phone: the card on the canvas, 16px side gutters, 32px from the top (Figma).
+ * Web: the two-panel card centred on the mint-glow canvas (Self Hosted Final).
+ */
+export function Frame({ children, mode }: { children: ReactNode; mode?: DeviceMode }) {
+  if (mode === "web") {
+    return (
+      <main className="ndi-web-canvas flex min-h-dvh w-full items-center justify-center px-4 py-8 lg:px-14 lg:py-14">
+        {children}
+      </main>
+    );
+  }
   return <main className="flex min-h-dvh w-full items-start justify-center px-4 pb-8 pt-8 sm:pt-16">{children}</main>;
 }

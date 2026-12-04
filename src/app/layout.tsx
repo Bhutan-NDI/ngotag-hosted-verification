@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LANG } from "@/lib/i18n/messages";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -34,8 +35,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#eef2f1",
-  colorScheme: "light",
+  // Light and dark follow the device setting (globals.css).
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef2f1" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1019" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -43,7 +48,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // Font variables must live on <html>: Tailwind defines --font-sans on :root,
     // and it can only resolve var(--font-inter)/var(--font-tibetan) there.
     // lang is set again in the browser once the language is known (I18nProvider).
-    <html lang={DEFAULT_LANG} className={`${inter.variable} ${tibetan.variable}`}>
+    // data-theme is set before hydration by THEME_INIT_SCRIPT when a theme was chosen.
+    <html lang={DEFAULT_LANG} className={`${inter.variable} ${tibetan.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <I18nProvider>{children}</I18nProvider>
       </body>
