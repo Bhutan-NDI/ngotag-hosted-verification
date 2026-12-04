@@ -54,10 +54,10 @@ function ConnectCard({ mode, children }: { mode: DeviceMode; children: ReactNode
     <section
       className={cx(
         cardBase,
-        web ? "max-w-[586px] px-5 pb-10 pt-12 sm:px-[100px] sm:pt-10" : "max-w-[420px] px-5 pb-6 pt-7",
+        web ? "max-w-[586px] px-5 pb-10 pt-12 sm:px-[100px] sm:pt-10" : "max-w-[420px] px-5 pb-6 pt-16",
       )}
     >
-      <LanguageToggle className="absolute right-3 top-3" />
+      <LanguageToggle className="absolute right-4 top-4" />
       <div className={cx("animate-ndi-fade mx-auto flex flex-col items-center", web ? "max-w-[386px] gap-10" : "gap-4")}>
         {children}
       </div>
@@ -95,8 +95,8 @@ const QR_LOGO = "/qr-logo.png";
  * space (its text wraps inside).
  */
 const QR = {
-  sm: { frame: "size-[208px] rounded-[20px]", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
-  lg: { frame: "size-[278px] rounded-[24px]", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
+  sm: { frame: "size-[208px] rounded-[20px] border-3", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
+  lg: { frame: "size-[278px] rounded-[28px] border-4", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
 } as const;
 
 /**
@@ -111,7 +111,7 @@ function QrFrame({ session, scanned, size = "sm" }: { session?: PublicSession; s
   const value = session?.proofRequestURL;
   const q = QR[size];
   return (
-    <div className={cx("flex shrink-0 flex-col items-center justify-center gap-3 border-3 border-mint bg-surface p-5", q.frame)}>
+    <div className={cx("flex shrink-0 flex-col items-center justify-center gap-3 border-mint bg-surface p-5", q.frame)}>
       {scanned ? (
         <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
           <Spinner />

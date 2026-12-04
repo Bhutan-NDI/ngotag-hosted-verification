@@ -166,7 +166,7 @@ export function LanguageToggle({ className }: { className?: string }) {
               // 22px tall in Figma; the ::before extends the tap target to 44px.
               "relative flex h-[22px] min-w-11 items-center justify-center rounded-[11px] px-[9px] transition-colors before:absolute before:-inset-y-[11px] before:inset-x-0",
               focusRing,
-              l === "dz" ? "text-base leading-6" : "text-xs font-semibold leading-4",
+              l === "dz" ? "font-jomolhari text-base font-normal leading-6" : "text-xs font-semibold leading-4",
               active ? "bg-primary text-on-primary" : "text-label hover:bg-canvas",
             )}
           >
@@ -189,7 +189,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     <button
       type="button"
       onClick={() => setTheme(currentTheme() === "dark" ? "light" : "dark")}
-      className={cx("grid size-9 place-items-center rounded-full text-ink hover:bg-canvas", focusRing, className)}
+      className={cx("grid size-9 place-items-center rounded-full text-[#124143] hover:bg-canvas dark:text-[#c5ccd8]", focusRing, className)}
     >
       <span className="sr-only dark:hidden">{t.themeToDark}</span>
       <span className="sr-only hidden dark:inline">{t.themeToLight}</span>

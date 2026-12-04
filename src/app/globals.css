@@ -13,6 +13,8 @@
 
   /* Two-panel web layout from 1140px (`desk:`): below it the QR side would get under ~374px. */
   --breakpoint-desk: 71.25rem;
+  /* The language switch's Dzongkha label (design: Jomolhari). */
+  --font-jomolhari: var(--font-jomolhari-face), var(--font-tibetan), serif;
 
   --color-canvas: #eef2f1; /* page background */
   --color-surface: #ffffff; /* cards; the web view's right panel */
@@ -33,8 +35,8 @@
   --color-button-hover: #0d3133;
   --color-on-button: #ffffff;
   --color-grid-line: rgba(61, 168, 118, 0.08); /* web view: left panel grid, #3DA876 at 8% */
-  /* "in your hands.": bhutanndi.com's moving gradient; light stops stay 3:1+ on the panel. */
-  --gradient-wave: linear-gradient(105deg, #1a5c45, #237a55 25%, #2a8763 42%, #2f8f6b 50%, #2a8763 58%, #237a55 75%, #1a5c45);
+  /* "in your hands.": brand mint with a lighter band sweeping through, both themes. */
+  --gradient-wave: linear-gradient(105deg, #5ac994, #5ac994 30%, #7ddcac 44%, #9deec4 50%, #7ddcac 56%, #5ac994 70%, #5ac994);
   --color-brand: #237a55; /* text accents: QR toggle, Open Bhutan NDI, Download Now!, steps */
   --color-mint: #5ac994; /* "Bhutan NDI" and text links in both themes (web and phone), QR frame, icons */
   --color-mint-soft: #e3f4ec; /* status icon circles, step numbers */
@@ -42,11 +44,6 @@
   --color-glow: rgba(90, 201, 148, 0.22); /* web view: page glow, top left (mint) */
   --color-glow-2: rgba(80, 120, 118, 0.2); /* web view: page shade, bottom right (grey-teal) */
   --color-panel-glow: rgba(90, 201, 148, 0.38); /* web view: glow behind the phone */
-  /*
-   * Green fade, light mint on the left to deep teal on the right (reference: the "Sign in" button).
-   * Light mode uses deeper greens so text and white button labels stay readable on white.
-   */
-  --gradient-brand: linear-gradient(100deg, #3a9d6e 0%, #237a55 50%, #1a5c55 100%); /* green text */
   --shadow-ndi-card: 0 18px 44px -12px rgba(18, 65, 67, 0.22), 0 4px 12px rgba(18, 65, 67, 0.06); /* web view: left card */
 }
 
@@ -64,7 +61,7 @@
   --color-label: #c5ccd8;
   --color-muted: #8b95a5;
   --color-faint: #8b95a5;
-  --color-disabled: #4f5a6c;
+  --color-disabled: #7c828a;
   --color-dot: #3a4659;
   --color-primary: #5ac994;
   --color-primary-hover: #4db885;
@@ -75,11 +72,9 @@
   --color-glow-2: rgba(40, 180, 170, 0.15);
   --color-panel-glow: rgba(90, 201, 148, 0.27);
   --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
-  --gradient-wave: linear-gradient(105deg, #2f8f6b, #5ac994 25%, #7ddcac 42%, #9deec4 50%, #7ddcac 58%, #5ac994 75%, #2f8f6b);
   --color-button: #5ac994;
   --color-button-hover: #4db885;
   --color-on-button: #06241a;
-  --gradient-brand: linear-gradient(100deg, #b2f0cc 0%, #78c79c 50%, #4c8686 100%);
   --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
 }
 
@@ -94,7 +89,7 @@
     --color-label: #c5ccd8;
     --color-muted: #8b95a5;
     --color-faint: #8b95a5;
-    --color-disabled: #4f5a6c;
+    --color-disabled: #7c828a;
     --color-dot: #3a4659;
     --color-primary: #5ac994;
     --color-primary-hover: #4db885;
@@ -105,24 +100,10 @@
     --color-glow-2: rgba(40, 180, 170, 0.15);
     --color-panel-glow: rgba(90, 201, 148, 0.27);
     --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
-    --gradient-wave: linear-gradient(105deg, #2f8f6b, #5ac994 25%, #7ddcac 42%, #9deec4 50%, #7ddcac 58%, #5ac994 75%, #2f8f6b);
     --color-button: #5ac994;
     --color-button-hover: #4db885;
     --color-on-button: #06241a;
-    --gradient-brand: linear-gradient(100deg, #b2f0cc 0%, #78c79c 50%, #4c8686 100%);
     --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
-  }
-}
-
-/* `light:` is the opposite of `dark:` (used by .text-fade-light). */
-@custom-variant light {
-  &:where([data-theme="light"], [data-theme="light"] *) {
-    @slot;
-  }
-  @media not (prefers-color-scheme: dark) {
-    &:where(:root:not([data-theme="dark"]), :root:not([data-theme="dark"]) *) {
-      @slot;
-    }
   }
 }
 
@@ -223,44 +204,32 @@ html:lang(dz) h1 {
 }
 
 /*
- * "in your hands.": the website's moving gradient (bhutanndi.com, ndi-wave-text, spec §3.2). One
- * pass forward and back over 6.5s, then it rests (WCAG 2.2.2); still with reduced motion.
+ * "in your hands.": the website's moving band (bhutanndi.com, ndi-wave-text, spec §3.2), sliding
+ * back and forth over 6.5s; still with reduced motion. Solid mint where background-clip is missing.
  */
 @keyframes ndi-wave {
-  0%,
-  100% {
+  from {
     background-position: 0% 50%;
   }
-  50% {
+  to {
     background-position: 100% 50%;
   }
 }
 .ndi-wave-text {
+  color: var(--color-mint);
   background-image: var(--gradient-wave);
   background-size: 220% 100%;
-  background-position: 0% 50%;
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: ndi-wave 6.5s ease-in-out 0.6s 1 both;
+  animation: ndi-wave 6.5s ease-in-out infinite alternate;
 }
 
-/* The fade in light mode only; solid text colour in dark mode (the step numbers). */
-.text-fade-light {
-  @variant light {
-    background-image: var(--gradient-brand);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-}
 /* Gradient text stays readable when selected and in forced-colours (high contrast) mode. */
-.text-fade-light::selection,
 .ndi-wave-text::selection {
   -webkit-text-fill-color: currentColor;
 }
 @media (forced-colors: active) {
-  .text-fade-light,
   .ndi-wave-text {
     background-image: none;
     -webkit-text-fill-color: currentColor;

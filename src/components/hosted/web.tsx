@@ -76,11 +76,13 @@ const pop = (step: number): { className: string; style: CSSProperties } => ({
 
 export function WebLayout({ left, children }: { left: LeftPanel; children: ReactNode }) {
   return (
-    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[40px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:min-h-[700px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
-      {/* Theme and language switches, tucked into the card's top-right corner on every web screen. */}
+    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[32px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:min-h-[700px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+      {/* Theme and language switches in the card's top-right corner. The language switch shows on the
+          Ready family only, the screens with the scan steps on the left (UXD-11). The card is 32px
+          round: the 24px panel plus the 8px gap, so the corners stay parallel. */}
       <div className="absolute right-6 top-6 z-10 flex items-center gap-4">
         <ThemeToggle className="hidden desk:grid" />
-        <LanguageToggle />
+        {left === "how-to-scan" && <LanguageToggle />}
       </div>
       <aside
         className={cx(
@@ -139,8 +141,7 @@ function HowToScan() {
           {steps.map((s, i) => (
             <li key={i} {...pop(i + 1)} className={cx(pop(i + 1).className, "grid grid-cols-[36px_minmax(0,1fr)] items-start gap-4")}>
               <span className="grid size-9 place-items-center rounded-full bg-mint-soft font-display text-[15px] font-semibold text-brand dark:text-mint">
-                {/* Light: the green fade on the digit only (the circle keeps its background). Dark: solid mint. */}
-                <span className="text-fade-light">{i + 1}</span>
+                {i + 1}
               </span>
               <span className="flex flex-col gap-1">
                 <span className="text-[17px] font-semibold leading-6 text-ink">
@@ -166,10 +167,10 @@ function Hero() {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-6">
-      <h2 {...pop(0)} className={cx(pop(0).className, "font-display text-[44px] font-bold leading-[1.1] tracking-[-0.035em] text-ink")}>
+      <h2 {...pop(0)} className={cx(pop(0).className, "font-display text-[44px] font-semibold leading-[1.1] tracking-[-0.035em] text-ink")}>
         {t.heroLine1}
         <br />
-        <span className="ndi-wave-text text-brand">
+        <span className="ndi-wave-text">
           {t.heroLine2}
         </span>
       </h2>
