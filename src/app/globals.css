@@ -177,7 +177,7 @@ html:lang(dz) h1 {
 }
 
 /*
- * Web view, left panel: each item pops in (a slight scale-up with a soft overshoot), one after
+ * Web view, left panel: each item pops in (a slight scale-up, easing out), one after
  * another. Set the order with style={{ "--ndi-pop-delay": "120ms" }}.
  */
 @keyframes ndi-pop-in {

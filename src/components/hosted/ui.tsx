@@ -423,43 +423,48 @@ export function MobileFooter() {
   );
 }
 
-const BADGE_W = 158;
 const BADGE_H = 46;
 
-/** Official store badges (public/badges), 158×46 each (Figma 3w). */
+/**
+ * Official store badges (public/badges), as supplied, both BADGE_H tall as the stores ask. Their
+ * proportions and corners are the stores' own (Google Play ~3.4:1, App Store 3:1), so each link
+ * is cut to its badge: no empty slot beside the App Store art, and the focus ring follows its corners.
+ */
 function StoreBadges() {
   const { t } = useI18n();
-  // google-play.png is 646×250 with built-in padding; the badge itself is 562×166 at (42,42).
+  // google-play.png is 646×250 with built-in padding; the badge itself is 562×166 at (42,42),
+  // corner radius ≈20 of 166.
   const scale = BADGE_H / 166;
+  const playW = Math.round(562 * scale);
+  // app-store.svg is 119.66×40, corner radius ≈9 of 40.
+  const appW = Math.round((BADGE_H * 119.66407) / 40);
   return (
     <div className="flex flex-wrap items-center justify-center gap-5">
       <a
         href={PLAY_URL}
         {...external}
         aria-label={t.getItOnGooglePlay}
-        className={cx("grid place-items-center", focusRing)}
-        style={{ width: BADGE_W, height: BADGE_H }}
+        className={cx("block overflow-hidden rounded-[6px]", focusRing)}
+        style={{ width: playW, height: BADGE_H }}
       >
-        <span className="block overflow-hidden rounded-md" style={{ width: Math.round(562 * scale), height: BADGE_H }}>
-          <Image
-            src="/badges/google-play.png"
-            alt=""
-            width={Math.round(646 * scale)}
-            height={Math.round(250 * scale)}
-            loading="eager"
-            unoptimized
-            style={{ margin: -Math.round(42 * scale), maxWidth: "none" }}
-          />
-        </span>
+        <Image
+          src="/badges/google-play.png"
+          alt=""
+          width={Math.round(646 * scale)}
+          height={Math.round(250 * scale)}
+          loading="eager"
+          unoptimized
+          style={{ margin: -Math.round(42 * scale), maxWidth: "none" }}
+        />
       </a>
       <a
         href={APPSTORE_URL}
         {...external}
         aria-label={t.downloadOnAppStore}
-        className={cx("grid place-items-center rounded-md", focusRing)}
-        style={{ width: BADGE_W, height: BADGE_H }}
+        className={cx("block rounded-[10px]", focusRing)}
+        style={{ width: appW, height: BADGE_H }}
       >
-        <Image src="/badges/app-store.svg" alt="" width={BADGE_W} height={BADGE_H} loading="eager" unoptimized />
+        <Image src="/badges/app-store.svg" alt="" width={appW} height={BADGE_H} loading="eager" unoptimized />
       </a>
     </div>
   );

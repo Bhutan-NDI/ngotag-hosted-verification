@@ -27,7 +27,10 @@ import {
 import { WebLayout } from "./web";
 
 export interface ViewActions {
+  /** Phone: opens the wallet in this tab (Continue). */
   onOpenWallet?: () => void;
+  /** Web: the "Open Bhutan NDI app" link opens the wallet in a new tab; this records the tap. */
+  onTapDeepLink?: () => void;
   onShowQr?: () => void;
   onHideQr?: () => void;
 }
@@ -209,7 +212,7 @@ function MobileConnect({ view, session, onOpenWallet, onShowQr, onHideQr }: Stat
  * Web view, right panel (Self Hosted Final 1–2): QR code first; "Scanned" replaces it in place.
  * The scan steps and the video guide sit in the left panel (web.tsx).
  */
-function WebScan({ view, session, onOpenWallet }: StateViewProps) {
+function WebScan({ view, session, onTapDeepLink }: StateViewProps) {
   const { t } = useI18n();
   const scanned = view === "scanned";
   return (
@@ -217,7 +220,7 @@ function WebScan({ view, session, onOpenWallet }: StateViewProps) {
       <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} />
       <QrFrame session={session} scanned={scanned} size="lg" />
       {/* The other path, so a wrong device guess is never a dead end (HVP-SD §5.6). */}
-      {session?.deepLinkURL && <OpenOnThisDevice disabled={scanned} onClick={onOpenWallet} />}
+      {session?.deepLinkURL && <OpenOnThisDevice href={session.deepLinkURL} disabled={scanned} onTap={onTapDeepLink} />}
       <hr className="h-px w-80 max-w-full border-0 bg-line" />
       <DownloadBlock />
     </div>
@@ -226,33 +229,33 @@ function WebScan({ view, session, onOpenWallet }: StateViewProps) {
 
 /**
  * "Have the Bhutan NDI app on this device? Open Bhutan NDI app →" under the QR frame. Greyed out
- * and disabled once the wallet has scanned, like the phone's Continue button.
+ * and disabled once the wallet has scanned, like the phone's Continue button. It opens the deep link
+ * in a new tab (UXD-02, UXD-24): on a laptop without the app, the wallet's fallback page loads there
+ * and this page keeps its QR and keeps polling.
  */
-function OpenOnThisDevice({ disabled, onClick }: { disabled: boolean; onClick?: () => void }) {
+function OpenOnThisDevice({ href, disabled, onTap }: { href: string; disabled: boolean; onTap?: () => void }) {
   const { t } = useI18n();
+  const label = (
+    <>
+      {t.openNdiApp}
+      <Asset src="arrow-right-brand.svg" width={16} height={16} className={disabled ? "opacity-40 grayscale" : undefined} />
+    </>
+  );
+  const base =
+    "inline-flex items-center gap-1.5 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
   return (
     <p className={cx("text-center text-sm leading-5", disabled ? "text-disabled" : "text-muted")}>
       <Fmt
         text={t.haveAppOnDevice}
         values={{
-          open: (
-            <button
-              type="button"
-              onClick={onClick}
-              disabled={disabled}
-              className={cx(
-                "inline-flex items-center gap-1.5 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                disabled ? "cursor-not-allowed text-disabled" : "text-mint underline underline-offset-4",
-              )}
-            >
-              {t.openNdiApp}
-              <Asset
-                src="arrow-right-brand.svg"
-                width={16}
-                height={16}
-                className={disabled ? "opacity-40 grayscale" : undefined}
-              />
+          open: disabled ? (
+            <button type="button" disabled className={cx(base, "cursor-not-allowed text-disabled")}>
+              {label}
             </button>
+          ) : (
+            <a href={href} target="_blank" rel="noopener" onClick={onTap} className={cx(base, "text-mint underline underline-offset-4")}>
+              {label}
+            </a>
           ),
         }}
       />
