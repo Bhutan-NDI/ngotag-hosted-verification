@@ -444,7 +444,7 @@ function StoreBadges() {
         href={PLAY_URL}
         {...external}
         aria-label={t.getItOnGooglePlay}
-        className={cx("block overflow-hidden rounded-[6px]", focusRing)}
+        className={cx("block overflow-hidden rounded-[6px] transition-opacity hover:opacity-85", focusRing)}
         style={{ width: playW, height: BADGE_H }}
       >
         <Image
@@ -461,7 +461,7 @@ function StoreBadges() {
         href={APPSTORE_URL}
         {...external}
         aria-label={t.downloadOnAppStore}
-        className={cx("block rounded-[10px]", focusRing)}
+        className={cx("block rounded-[10px] transition-opacity hover:opacity-85", focusRing)}
         style={{ width: appW, height: BADGE_H }}
       >
         <Image src="/badges/app-store.svg" alt="" width={appW} height={BADGE_H} loading="eager" unoptimized />
@@ -484,7 +484,7 @@ export function WebGuideLink() {
       <a
         href={VIDEO_GUIDE_URL}
         {...external}
-        className={cx("inline-flex items-center gap-2 rounded font-semibold text-mint underline underline-offset-4", focusRing)}
+        className={cx("inline-flex items-center gap-2 rounded font-semibold text-mint underline underline-offset-4 hover:text-[#3da876] hover:decoration-2 dark:hover:text-[#7ddcac]", focusRing)}
       >
         {t.watchGuide}
         <Asset src="Play_light.svg" darkSrc="Play_dark.svg" width={15} height={15} />

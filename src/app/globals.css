@@ -107,6 +107,17 @@
   }
 }
 
+/* `short:` windows up to 820px tall (a 1080p laptop leaves ~915px): the web view tightens its gaps. */
+/* Tailwind v4 gives buttons the default cursor; every enabled button, text ones included, gets the hand. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@custom-variant short (@media (max-height: 820px));
+
 /* `dark:` utilities follow the same rule as the tokens above. */
 @custom-variant dark {
   &:where([data-theme="dark"], [data-theme="dark"] *) {
@@ -263,11 +274,12 @@ html:lang(dz) h1 {
   animation: ndi-pop-up 0.7s ease-out var(--ndi-pop-delay, 0ms) both;
 }
 
-/* Web view: links and buttons change colour or underline on hover; nothing moves. */
+/* Web view: links and buttons change colour, underline or opacity on hover; nothing moves. */
 .ndi-web :is(a, button):not(:disabled) {
   transition:
     background-color 0.15s ease-out,
-    color 0.15s ease-out;
+    color 0.15s ease-out,
+    opacity 0.15s ease-out;
 }
 
 .animate-ndi-spin {

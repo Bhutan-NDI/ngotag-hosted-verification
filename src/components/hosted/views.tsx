@@ -99,7 +99,7 @@ const QR_LOGO = "/qr-logo.png";
  */
 const QR = {
   sm: { frame: "size-[208px] rounded-[20px] border-3", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
-  lg: { frame: "size-[278px] rounded-[28px] border-4", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
+  lg: { frame: "size-[278px] rounded-[28px] border-3", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
 } as const;
 
 /**
@@ -216,7 +216,7 @@ function WebScan({ view, session, onTapDeepLink }: StateViewProps) {
   const { t } = useI18n();
   const scanned = view === "scanned";
   return (
-    <div className="animate-ndi-fade flex w-full max-w-[480px] flex-col items-center gap-8">
+    <div className="animate-ndi-fade flex w-full max-w-[480px] flex-col items-center gap-8 short:gap-5">
       <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} />
       <QrFrame session={session} scanned={scanned} size="lg" />
       {/* The other path, so a wrong device guess is never a dead end (HVP-SD §5.6). */}
@@ -253,7 +253,7 @@ function OpenOnThisDevice({ href, disabled, onTap }: { href: string; disabled: b
               {label}
             </button>
           ) : (
-            <a href={href} target="_blank" rel="noopener" onClick={onTap} className={cx(base, "text-mint underline underline-offset-4")}>
+            <a href={href} target="_blank" rel="noopener" onClick={onTap} className={cx(base, "text-mint underline underline-offset-4 hover:text-[#3da876] hover:decoration-2 dark:hover:text-[#7ddcac]")}>
               {label}
             </a>
           ),
@@ -468,7 +468,7 @@ function Screen(props: StateViewProps) {
 export function Frame({ children, mode }: { children: ReactNode; mode?: DeviceMode }) {
   if (mode === "web") {
     return (
-      <main className="ndi-web-canvas flex min-h-dvh w-full items-center justify-center px-4 py-8 lg:px-14 lg:py-14">
+      <main className="ndi-web-canvas flex min-h-dvh w-full items-center justify-center px-4 py-8 lg:px-14 lg:py-14 desk:py-8">
         {children}
       </main>
     );

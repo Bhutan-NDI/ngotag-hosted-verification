@@ -76,7 +76,9 @@ const pop = (step: number): { className: string; style: CSSProperties } => ({
 
 export function WebLayout({ left, children }: { left: LeftPanel; children: ReactNode }) {
   return (
-    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[32px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:min-h-[700px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[32px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:h-[min(760px,calc(100dvh-4rem))] desk:min-h-min desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+      {/* On a laptop the card fits the window (up to 760px) and the hand-phone shrinks to the space left;
+          it only grows past the window, and the page scrolls, when the content itself is taller. */}
       {/* Theme and language switches in the card's top-right corner. The language switch shows on the
           Ready family only, the screens with the scan steps on the left (UXD-11). The card is 32px
           round: the 24px panel plus the 8px gap, so the corners stay parallel. */}
@@ -86,25 +88,25 @@ export function WebLayout({ left, children }: { left: LeftPanel; children: React
       </div>
       <aside
         className={cx(
-          "ndi-panel-grid animate-ndi-card relative hidden flex-col overflow-hidden rounded-[24px] border border-panel-line px-10 pt-10 desk:flex",
+          "ndi-panel-grid animate-ndi-card relative hidden flex-col overflow-hidden rounded-[24px] border border-panel-line px-10 pt-8 desk:flex",
         )}
       >
         <BrandLockup />
         {/* Keyed, so the pop-in plays again when the panel switches between the two texts. */}
-        <div key={left} className="mt-14">
+        <div key={left} className="mt-10">
           {left === "how-to-scan" ? <HowToScan /> : <Hero />}
         </div>
         {/* Phone left of centre, the hand running off the bottom edge (Figma): it fills the space left
             in the panel and overflows it by 23% (96 of 415px at full size), which the panel clips. */}
-        <div className="relative mt-8 min-h-[200px] flex-1">
+        <div className="relative mt-6 min-h-0 flex-1">
           <div className="animate-ndi-pop-up absolute left-16 top-0 h-[123%]" style={{ "--ndi-pop-delay": `${POP_START_MS + 420}ms` } as CSSProperties}>
             <Art art={ART.phone} className="h-full w-auto" />
           </div>
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12 desk:pt-12">
-        <div className="flex flex-1 items-center justify-center py-10 desk:py-6">{children}</div>
+      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12 desk:pt-12 desk:short:pb-6 desk:short:pt-10">
+        <div className="flex flex-1 items-center justify-center py-10 desk:py-6 desk:short:py-3">{children}</div>
         <WebFooterBar />
       </section>
     </div>
