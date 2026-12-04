@@ -9,6 +9,9 @@ import { cx, LanguageToggle, ScanButton, ThemeToggle, WebFooterBar, WebGuideLink
  * Web view (Figma "NDI Integration UI design" → "Self Hosted Final"): one large card with a left
  * panel (NDI branding, how to scan or the hero line, the phone illustration) and a right panel
  * (the screen itself and the footer). Below `desk` (1140px) only the right panel shows.
+ * The card fits its content, at least 700px tall on desktop so status screens keep a proper phone and
+ * the card barely changes height between screens. The left panel stretches to the right side's height
+ * and the phone fills whatever space is left, so nothing overflows the card.
  */
 
 /**
@@ -73,7 +76,7 @@ const pop = (step: number): { className: string; style: CSSProperties } => ({
 
 export function WebLayout({ left, children }: { left: LeftPanel; children: ReactNode }) {
   return (
-    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[40px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:h-[760px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[40px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:min-h-[700px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
       {/* Theme and language switches, tucked into the card's top-right corner on every web screen. */}
       <div className="absolute right-6 top-6 z-10 flex items-center gap-4">
         <ThemeToggle className="hidden desk:grid" />
@@ -98,8 +101,8 @@ export function WebLayout({ left, children }: { left: LeftPanel; children: React
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12">
-        <div className="flex flex-1 items-center justify-center py-10">{children}</div>
+      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12 desk:pt-12">
+        <div className="flex flex-1 items-center justify-center py-10 desk:py-6">{children}</div>
         <WebFooterBar />
       </section>
     </div>
