@@ -86,16 +86,16 @@ export function StatusIcon({ name, size = 56 }: { name: StatusIconName; size?: n
 }
 
 /** "Done": solid mint circle with a white check (Figma 10). */
-export function DoneIcon() {
+export function DoneIcon({ size = 56 }: { size?: number }) {
   return (
-    <span className="grid size-14 shrink-0 place-items-center rounded-full bg-mint">
-      <Asset src="check.svg" width={28} height={28} />
+    <span className="grid shrink-0 place-items-center rounded-full bg-mint" style={{ width: size, height: size }}>
+      <Asset src="check.svg" width={size / 2} height={size / 2} />
     </span>
   );
 }
 
 /** Mint arc spinner (Figma: rotate 360° / 1s). */
-export function Spinner({ size = 56 }: { size?: 56 | 20 }) {
+export function Spinner({ size = 56 }: { size?: 72 | 56 | 20 }) {
   return (
     <Asset
       src={size === 20 ? "spinner-button.svg" : "spinner.svg"}
@@ -195,7 +195,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       <span className="sr-only hidden dark:inline">{t.themeToLight}</span>
       {/* Filled moon (light mode) */}
       <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="dark:hidden">
-        <path d="M14.2 2.6a.9.9 0 0 0-1.07 1.2 7.6 7.6 0 0 1-8.94 10.1.9.9 0 0 0-1.03 1.22A9.9 9.9 0 1 0 14.2 2.6Z" transform="matrix(-1 0 0 1 24 0)" />
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
       </svg>
       {/* Filled sun (dark mode) */}
       <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="hidden dark:block">
@@ -325,7 +325,7 @@ const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
 const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "";
 const PLAY_URL = process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? "https://play.google.com/store/search?q=bhutan%20ndi";
 const APPSTORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? "https://apps.apple.com/search?term=bhutan%20ndi";
-const VIDEO_GUIDE_URL = process.env.NEXT_PUBLIC_VIDEO_GUIDE_URL ?? "";
+const VIDEO_GUIDE_URL = process.env.NEXT_PUBLIC_VIDEO_GUIDE_URL || "https://www.youtube.com/@BhutanNDI/playlists";
 
 const HAS_SUPPORT = Boolean(SUPPORT_EMAIL || SUPPORT_PHONE || VIDEO_GUIDE_URL);
 const HAS_CONTACT = Boolean(SUPPORT_EMAIL || SUPPORT_PHONE);
@@ -376,7 +376,7 @@ function VideoGuideLink() {
 function Phone({ icon }: { icon: number }) {
   if (!SUPPORT_PHONE) return null;
   return (
-    <a href={`tel:${SUPPORT_PHONE}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-label hover:text-ink", focusRing)}>
+    <a href={`tel:${SUPPORT_PHONE}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-muted hover:text-ink", focusRing)}>
       <Asset src="call.svg" width={icon} height={icon} />
       {SUPPORT_PHONE}
     </a>
@@ -386,7 +386,7 @@ function Phone({ icon }: { icon: number }) {
 function Email({ icon }: { icon: number }) {
   if (!SUPPORT_EMAIL) return null;
   return (
-    <a href={`mailto:${SUPPORT_EMAIL}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-label hover:text-ink", focusRing)}>
+    <a href={`mailto:${SUPPORT_EMAIL}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-muted hover:text-ink", focusRing)}>
       <Asset src="mail.svg" width={icon} height={(icon * 2) / 3} />
       <span className="break-all">{SUPPORT_EMAIL}</span>
     </a>
@@ -423,35 +423,24 @@ export function MobileFooter() {
   );
 }
 
-const BADGE_W = 168;
+const BADGE_W = 158;
 const BADGE_H = 46;
 
-/** Official store badges (public/badges), 168×46 each: black, rounded, a soft shadow and no outline. */
+/** Official store badges (public/badges), 158×46 each (Figma 3w). */
 function StoreBadges() {
   const { t } = useI18n();
-  // Both badges sit in the same black, rounded BADGE_W×BADGE_H box, so they look the same size
-  // although their artwork has different proportions.
-  // google-play.png is 646×250 with built-in padding; the badge is 562×166 at (42,42), with a 4px
-  // grey ring at its edge that curves inward at the corners. Show only 546×150 at (50,50), the badge
-  // well inside that ring, at BADGE_H tall (≈168 wide), centred in the black box.
-  const scale = BADGE_H / 150;
-  // app-store.svg is 119.66×40 (border made black): at BADGE_H tall it is ~138 wide, padded in black.
-  const appWidth = Math.round((BADGE_H * 119.66407) / 40);
-  // Black, rounded and lifted by a soft shadow (no outline), a little stronger on the dark theme.
-  const box = cx(
-    "block overflow-hidden rounded-[9px] bg-black shadow-[0_4px_10px_rgba(0,0,0,0.18)] dark:shadow-[0_6px_16px_rgba(0,0,0,0.55)]",
-    focusRing,
-  );
+  // google-play.png is 646×250 with built-in padding; the badge itself is 562×166 at (42,42).
+  const scale = BADGE_H / 166;
   return (
     <div className="flex flex-wrap items-center justify-center gap-5">
       <a
         href={PLAY_URL}
         {...external}
         aria-label={t.getItOnGooglePlay}
-        className={cx(box, "grid place-items-center")}
+        className={cx("grid place-items-center", focusRing)}
         style={{ width: BADGE_W, height: BADGE_H }}
       >
-        <span className="block overflow-hidden rounded-[9px]" style={{ width: Math.min(BADGE_W, Math.floor(546 * scale)), height: BADGE_H }}>
+        <span className="block overflow-hidden rounded-md" style={{ width: Math.round(562 * scale), height: BADGE_H }}>
           <Image
             src="/badges/google-play.png"
             alt=""
@@ -459,7 +448,7 @@ function StoreBadges() {
             height={Math.round(250 * scale)}
             loading="eager"
             unoptimized
-            style={{ margin: -Math.round(50 * scale), maxWidth: "none" }}
+            style={{ margin: -Math.round(42 * scale), maxWidth: "none" }}
           />
         </span>
       </a>
@@ -467,10 +456,10 @@ function StoreBadges() {
         href={APPSTORE_URL}
         {...external}
         aria-label={t.downloadOnAppStore}
-        className={cx(box, "grid place-items-center")}
+        className={cx("grid place-items-center rounded-md", focusRing)}
         style={{ width: BADGE_W, height: BADGE_H }}
       >
-        <Image src="/badges/app-store.svg" alt="" width={appWidth} height={BADGE_H} loading="eager" unoptimized />
+        <Image src="/badges/app-store.svg" alt="" width={BADGE_W} height={BADGE_H} loading="eager" unoptimized />
       </a>
     </div>
   );

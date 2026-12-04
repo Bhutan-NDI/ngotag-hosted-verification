@@ -92,7 +92,6 @@ export interface Messages {
   timedOutBody: string;
   notFoundTitle: string;
   notFoundBody: string;
-  goBack: string;
   goneBody: string;
   reconnectingTitle: string;
   reconnectingBody: string;
@@ -173,7 +172,6 @@ const en: Messages = {
   timedOutBody: "Requests are only valid for a short time. To try again, start from {host}.",
   notFoundTitle: "This request is no longer available",
   notFoundBody: "This link has already been used, or it is too old. To try again, start from the service you were using.",
-  goBack: "Go back",
   goneBody: "If you approved it in the app, continue at {host}. If not, start again from there.",
   reconnectingTitle: "Reconnecting…",
   reconnectingBody: "We have lost connection to Bhutan NDI. Your request is still valid and this page will keep trying.",
@@ -254,7 +252,6 @@ const dz: Messages = {
   timedOutBody: "ཞུ་བ་རེ་རེ་ དུས་ཚོད་ཚད་ཡོད་ཅིག་གི་རིང་རྐྱངམ་ཅིག་ ནུས་ཅན་ཨིན། ལོག་འབད་རྩོལ་བསྐྱེད་ནིའི་དོན་ལུ་ {host} ལས་ འགོ་བཙུགས།",
   notFoundTitle: "ཞུ་བ་འདི་ ད་ལྟོ་ མིན་འདུག",
   notFoundBody: "འབྲེལ་མཐུད་འདི་ ལག་ལེན་འཐབ་ཚར་ཡི་ ཡང་ན་ རྙིངམ་ཨིན། ལོག་འབད་རྩོལ་བསྐྱེད་ནིའི་དོན་ལུ་ ཁྱོད་ཀྱིས་ ལག་ལེན་འཐབ་མི་ ཞབས་ཏོག་ལས་ འགོ་བཙུགས།",
-  goBack: "ལོག་སྟེ་ འགྱོ།",
   goneBody: "གློག་རིམ་ནང་ ཆོག་མཆན་བྱིན་ཡོད་པ་ཅིན་ {host} ལུ་ འཕྲོ་མཐུད། མེད་པ་ཅིན་ དེ་ལས་ ལོག་སྟེ་ འགོ་བཙུགས།",
   reconnectingTitle: "ལོག་མཐུད་དོ།",
   reconnectingBody: "Bhutan NDI དང་ མཐུད་ལམ་ ཆད་ཡི། ཁྱོད་ཀྱི་ཞུ་བ་ ད་ལྟོ་ཡང་ ནུས་ཅན་ཨིན་ ཤོག་ངོས་འདི་གིས་ འབད་རྩོལ་བསྐྱེད་དེ་ར་ སྡོད་འོང་།",

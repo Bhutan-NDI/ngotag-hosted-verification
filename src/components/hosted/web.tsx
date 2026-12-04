@@ -8,7 +8,7 @@ import { cx, LanguageToggle, ScanButton, ThemeToggle, WebFooterBar, WebGuideLink
 /*
  * Web view (Figma "NDI Integration UI design" → "Self Hosted Final"): one large card with a left
  * panel (NDI branding, how to scan or the hero line, the phone illustration) and a right panel
- * (the screen itself and the footer). Below `lg` only the right panel shows.
+ * (the screen itself and the footer). Below `desk` (1140px) only the right panel shows.
  */
 
 /**
@@ -73,15 +73,15 @@ const pop = (step: number): { className: string; style: CSSProperties } => ({
 
 export function WebLayout({ left, children }: { left: LeftPanel; children: ReactNode }) {
   return (
-    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[40px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] lg:min-h-[min(912px,calc(100dvh-7rem))] lg:grid lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
+    <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[40px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:h-[760px] desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
       {/* Theme and language switches, tucked into the card's top-right corner on every web screen. */}
       <div className="absolute right-6 top-6 z-10 flex items-center gap-4">
-        <ThemeToggle />
+        <ThemeToggle className="hidden desk:grid" />
         <LanguageToggle />
       </div>
       <aside
         className={cx(
-          "ndi-panel-grid animate-ndi-card relative hidden flex-col overflow-hidden rounded-[24px] border border-panel-line px-10 pt-10 lg:flex",
+          "ndi-panel-grid animate-ndi-card relative hidden flex-col overflow-hidden rounded-[24px] border border-panel-line px-10 pt-10 desk:flex",
         )}
       >
         <BrandLockup />
@@ -89,16 +89,16 @@ export function WebLayout({ left, children }: { left: LeftPanel; children: React
         <div key={left} className="mt-14">
           {left === "how-to-scan" ? <HowToScan /> : <Hero />}
         </div>
-        {/* Phone left of centre, the hand running off the bottom edge (Figma): the box reserves the
-            visible part, the image overflows it by 96px and the panel clips that. */}
-        <div className="relative mt-auto h-[415px] shrink-0">
-          <div className="animate-ndi-pop-up absolute left-16 top-0" style={{ "--ndi-pop-delay": `${POP_START_MS + 420}ms` } as CSSProperties}>
-            <Art art={ART.phone} />
+        {/* Phone left of centre, the hand running off the bottom edge (Figma): it fills the space left
+            in the panel and overflows it by 23% (96 of 415px at full size), which the panel clips. */}
+        <div className="relative mt-8 min-h-[200px] flex-1">
+          <div className="animate-ndi-pop-up absolute left-16 top-0 h-[123%]" style={{ "--ndi-pop-delay": `${POP_START_MS + 420}ms` } as CSSProperties}>
+            <Art art={ART.phone} className="h-full w-auto" />
           </div>
         </div>
       </aside>
 
-      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12 lg:pt-16">
+      <section className="flex min-w-0 flex-col px-6 pb-8 pt-16 sm:px-12">
         <div className="flex flex-1 items-center justify-center py-10">{children}</div>
         <WebFooterBar />
       </section>
@@ -128,14 +128,14 @@ function HowToScan() {
   ];
   return (
     <div className="flex flex-col gap-10">
-      <h2 {...pop(0)} className={cx(pop(0).className, "text-[40px] font-semibold leading-tight tracking-[-0.02em] text-ink")}>
+      <h2 {...pop(0)} className={cx(pop(0).className, "font-display text-[40px] font-semibold leading-tight tracking-[-0.02em] text-ink")}>
         {t.howToScan}
       </h2>
       <div className="flex flex-col gap-5">
         <ol className="flex flex-col gap-6">
           {steps.map((s, i) => (
             <li key={i} {...pop(i + 1)} className={cx(pop(i + 1).className, "grid grid-cols-[36px_minmax(0,1fr)] items-start gap-4")}>
-              <span className="grid size-9 place-items-center rounded-full bg-mint-soft text-[15px] font-medium text-brand dark:text-mint">
+              <span className="grid size-9 place-items-center rounded-full bg-mint-soft font-display text-[15px] font-semibold text-brand dark:text-mint">
                 {/* Light: the green fade on the digit only (the circle keeps its background). Dark: solid mint. */}
                 <span className="text-fade-light">{i + 1}</span>
               </span>
@@ -163,10 +163,10 @@ function Hero() {
   const { t } = useI18n();
   return (
     <div className="flex flex-col gap-6">
-      <h2 {...pop(0)} className={cx(pop(0).className, "text-[44px] font-bold leading-[1.1] tracking-[-0.035em] text-ink")}>
+      <h2 {...pop(0)} className={cx(pop(0).className, "font-display text-[44px] font-bold leading-[1.1] tracking-[-0.035em] text-ink")}>
         {t.heroLine1}
         <br />
-        <span className="text-brand text-fade">
+        <span className="ndi-wave-text text-brand">
           {t.heroLine2}
         </span>
       </h2>

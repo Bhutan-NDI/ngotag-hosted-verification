@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Host_Grotesk, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { I18nProvider } from "@/lib/i18n/client";
 import { DEFAULT_LANG } from "@/lib/i18n/messages";
@@ -7,6 +7,8 @@ import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+/** Web view, left panel: "How to scan", the step numbers and the hero line (spec §3). Self-hosted at build. */
+const hostGrotesk = Host_Grotesk({ variable: "--font-host-grotesk", subsets: ["latin"], weight: ["600", "700"] });
 
 /**
  * Noto Serif Tibetan (OFL), Tibetan-script subset, variable weight.
@@ -49,7 +51,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // and it can only resolve var(--font-inter)/var(--font-tibetan) there.
     // lang is set again in the browser once the language is known (I18nProvider).
     // data-theme is set before hydration by THEME_INIT_SCRIPT when a theme was chosen.
-    <html lang={DEFAULT_LANG} className={`${inter.variable} ${tibetan.variable}`} suppressHydrationWarning>
+    <html lang={DEFAULT_LANG} className={`${inter.variable} ${hostGrotesk.variable} ${tibetan.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>

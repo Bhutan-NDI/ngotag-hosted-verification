@@ -1,7 +1,7 @@
 "use client";
 
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { View } from "@/lib/flow";
 import { Fmt, useI18n } from "@/lib/i18n/client";
 import { returnHref } from "@/lib/platform";
@@ -103,7 +103,8 @@ const QR = {
  * Mint-bordered frame. Holds the QR code, or — once the wallet has scanned — the "Scanned" status
  * in its place, so the page layout never moves and a used code can't be scanned again (DL-016).
  * Light mode: black code on white. Dark mode: white code on the dark frame (inverted), no white
- * background. Check with the Bhutan NDI app's scanner that it reads the inverted code.
+ * background. Kept as is for the device test (spec Q17, PR #16 review): if any scanner fails,
+ * dark mode goes back to black modules on a white tile with a white quiet zone (UXD-15).
  */
 function QrFrame({ session, scanned, size = "sm" }: { session?: PublicSession; scanned: boolean; size?: "sm" | "lg" }) {
   const { t } = useI18n();
@@ -284,15 +285,15 @@ export function Status({
   const web = mode === "web";
   const content = (
     <div
-      className={cx("animate-ndi-fade flex flex-col items-center text-center", web ? "w-full max-w-[440px] gap-6" : "gap-5")}
+      className={cx("animate-ndi-fade flex flex-col items-center text-center", web ? "w-full max-w-[460px] gap-6" : "gap-5")}
       role="status"
       aria-live="polite"
     >
       {icon}
       <div className="flex flex-col items-center gap-2">
-        <h1 className={cx("font-semibold leading-tight text-ink", web ? "text-[22px]" : "text-xl")}>{title}</h1>
+        <h1 className={cx("font-semibold leading-tight text-ink", web ? "text-[26px]" : "text-xl")}>{title}</h1>
         {body && (
-          <p className={cx("text-muted", web ? "text-[15px] leading-[22px]" : "max-w-[400px] text-sm leading-[21px]")}>
+          <p className={cx("text-muted", web ? "text-base leading-6" : "max-w-[400px] text-sm leading-[21px]")}>
             {body}
           </p>
         )}
@@ -328,24 +329,6 @@ function BackButton({
   );
 }
 
-/**
- * "Go back" on the not-found screen. The page never learned the service (the first load was
- * already a 404), so it cannot name it or build a return link; the browser's back step takes the
- * citizen to the page they came from, normally the service. Hidden when there is nothing to go
- * back to, e.g. a link opened in a new tab.
- */
-function GoBackButton({ web }: { web?: boolean }) {
-  const { t } = useI18n();
-  const [canGoBack, setCanGoBack] = useState(false);
-  useEffect(() => setCanGoBack(window.history.length > 1), []);
-  if (!canGoBack) return null;
-  return (
-    <PrimaryButton flat onClick={() => window.history.back()} className={web ? "h-[57px] rounded-full text-[17px]" : undefined}>
-      {t.goBack}
-    </PrimaryButton>
-  );
-}
-
 /* ------------------------------------------------------------------------ */
 /* Router                                                                    */
 /* ------------------------------------------------------------------------ */
@@ -369,7 +352,8 @@ function Screen(props: StateViewProps) {
   const { view, mode, session } = props;
   const host = session?.returnHost ?? "";
   const web = mode === "web";
-  const icon = (name: StatusIconName) => <StatusIcon name={name} size={web ? 62 : 56} />;
+  const icon = (name: StatusIconName) => <StatusIcon name={name} size={web ? 72 : 56} />;
+  const spinner = <Spinner size={web ? 72 : 56} />;
 
   switch (view) {
     case "ready":
@@ -383,7 +367,7 @@ function Screen(props: StateViewProps) {
 
     // First paint: NDI branding only, no service name (Figma 2).
     case "loading":
-      return <Status mode={mode} icon={<Spinner />} title={t.loadingTitle} body={t.loadingBody} />;
+      return <Status mode={mode} icon={spinner} title={t.loadingTitle} body={t.loadingBody} />;
 
     // Deep link tapped: the wallet returns the citizen itself (DL-007, E7); the page only waits.
     case "waiting":
@@ -419,7 +403,7 @@ function Screen(props: StateViewProps) {
       return (
         <Status
           mode={mode}
-          icon={<DoneIcon />}
+          icon={<DoneIcon size={web ? 72 : 56} />}
           title={t.doneTitle}
           body={<Fmt text={t.returningBody} values={{ host: <span className="font-medium">{host}</span> }} />}
         />
@@ -455,14 +439,9 @@ function Screen(props: StateViewProps) {
         </Status>
       );
 
-    // Unknown or already-expired link: the page never learned the host (DL-013, Figma 15), so the
-    // only way back is the browser's own back step.
+    // Unknown or already-expired link: no way back — the page never learned the host (DL-013, Figma 15).
     case "not-found":
-      return (
-        <Status mode={mode} icon={icon("link-off")} title={t.notFoundTitle} body={t.notFoundBody}>
-          <GoBackButton web={web} />
-        </Status>
-      );
+      return <Status mode={mode} icon={icon("link-off")} title={t.notFoundTitle} body={t.notFoundBody} />;
 
     // Loaded, then the status check stopped finding it (Figma 17).
     case "gone":
@@ -475,7 +454,7 @@ function Screen(props: StateViewProps) {
 
     // Polling errors: keeps retrying on its own, so no button (Figma 16).
     case "reconnecting":
-      return <Status mode={mode} icon={<Spinner />} title={t.reconnectingTitle} body={t.reconnectingBody} />;
+      return <Status mode={mode} icon={spinner} title={t.reconnectingTitle} body={t.reconnectingBody} />;
   }
 }
 
