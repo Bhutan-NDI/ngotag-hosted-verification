@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { Fragment, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Fmt, useI18n } from "@/lib/i18n/client";
 import { LANGS } from "@/lib/i18n/messages";
 import { currentTheme, setTheme } from "@/lib/theme";
@@ -18,11 +18,8 @@ const A = "/figma";
  */
 const DARK_VARIANTS = new Set([
   "arrow-right.svg",
-  "arrow-right-brand.svg",
   "rotate-cw.svg",
   "spinner-button.svg",
-  "chevron-down.svg",
-  "chevron-up.svg",
   "chevron-up-disabled.svg",
   "icon-circle-x.svg",
   "icon-clock.svg",
@@ -141,9 +138,9 @@ export function NdiMark() {
   );
 }
 
-/** "Bhutan NDI" in a title. Phone: mint. Web (Self Hosted Final): brand green, mint in dark mode. */
-export function BrandName({ tone = "mint" }: { tone?: "mint" | "brand" }) {
-  return <span className={tone === "brand" ? "text-brand" : "text-mint"}>Bhutan NDI</span>;
+/** "Bhutan NDI" in a title, phone and web: solid mint #5AC994 in both themes. */
+export function BrandName() {
+  return <span className="text-mint">Bhutan NDI</span>;
 }
 
 /** EN | རྫོང་ཁ segmented switch, top-right of the card. Hidden when ENABLE_LANGUAGE_TOGGLE=false. */
@@ -196,52 +193,23 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <span className="sr-only dark:hidden">{t.themeToDark}</span>
       <span className="sr-only hidden dark:inline">{t.themeToLight}</span>
-      {/* Moon */}
-      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="dark:hidden">
-        <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" />
+      {/* Filled moon (light mode) */}
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" className="dark:hidden">
+        <path d="M14.2 2.6a.9.9 0 0 0-1.07 1.2 7.6 7.6 0 0 1-8.94 10.1.9.9 0 0 0-1.03 1.22A9.9 9.9 0 1 0 14.2 2.6Z" transform="matrix(-1 0 0 1 24 0)" />
       </svg>
-      {/* Sun */}
-      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="hidden dark:block">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+      {/* Filled sun (dark mode) */}
+      <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="hidden dark:block">
+        <circle cx="12" cy="12" r="4.5" stroke="none" />
+        <path fill="none" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
       </svg>
     </button>
-  );
-}
-
-/**
- * Copy with each word in its own span, so it can pop up on hover (`.ndi-pop-word`, web view).
- * Placeholders such as {scan} are filled from `values` and left as they are, like <Fmt>.
- */
-export function PopWords({ text, values = {} }: { text: string; values?: Record<string, ReactNode> }) {
-  return (
-    <>
-      {text.split(/(\{[a-z]+\})/g).map((part, i) => {
-        const m = /^\{([a-z]+)\}$/.exec(part);
-        if (m && m[1] in values) return <Fragment key={i}>{values[m[1]]}</Fragment>;
-        // Keep the spaces as text between the word spans, so lines still wrap normally.
-        return (
-          <Fragment key={i}>
-            {part.split(/(\s+)/).map((w, j) =>
-              /^\s*$/.test(w) ? (
-                w
-              ) : (
-                <span key={j} className="ndi-pop-word">
-                  {w}
-                </span>
-              ),
-            )}
-          </Fragment>
-        );
-      })}
-    </>
   );
 }
 
 type ButtonBase = { children: ReactNode; className?: string };
 
 const btn = cx(
-  "inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[26px] bg-primary px-6 text-base font-semibold text-on-primary transition-colors",
+  "inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[26px] bg-button px-6 text-base font-semibold text-on-button transition",
   focusRing,
 );
 /** Ready-screen buttons carry a soft shadow; status-screen buttons are flat (Figma). */
@@ -261,7 +229,7 @@ export function PrimaryButton({
         btn,
         !flat && raised,
         // Figma: 70% while opening, 60% when disabled after a scan.
-        dim === "loading" ? "cursor-progress bg-primary/70" : dim === "disabled" ? "cursor-not-allowed bg-primary/60" : "hover:bg-primary-hover",
+        dim === "loading" ? "cursor-progress opacity-70" : dim === "disabled" ? "cursor-not-allowed opacity-60" : "hover:bg-button-hover",
         className,
       )}
       {...rest}
@@ -273,13 +241,13 @@ export function PrimaryButton({
 
 export function PrimaryLink({ children, className, ...rest }: ButtonBase & ComponentProps<"a">) {
   return (
-    <a className={cx(btn, "hover:bg-primary-hover", className)} {...rest}>
+    <a className={cx(btn, "hover:bg-button-hover", className)} {...rest}>
       {children}
     </a>
   );
 }
 
-/** "Use QR code instead" / "Hide QR code" (Figma: brand green, chevron; grey when disabled). */
+/** "Use QR code instead" / "Hide QR code": mint text and chevron, grey when disabled. */
 export function QrToggle({
   expanded,
   disabled,
@@ -299,7 +267,7 @@ export function QrToggle({
       className={cx(
         "relative left-2 inline-flex items-center gap-1.5 rounded-lg px-4 py-3 text-[15px] font-semibold",
         focusRing,
-        disabled ? "text-disabled" : "text-brand hover:underline hover:underline-offset-4",
+        disabled ? "text-disabled" : "text-mint hover:underline hover:underline-offset-4",
       )}
     >
       {expanded ? t.hideQr : t.useQr}
@@ -374,7 +342,6 @@ function useStoreUrl() {
 }
 
 const external = { target: "_blank", rel: "noopener noreferrer" } as const;
-const quietLink = cx("rounded hover:text-ink", focusRing);
 
 function NoAppLine({ className }: { className?: string }) {
   const { t } = useI18n();
@@ -385,7 +352,7 @@ function NoAppLine({ className }: { className?: string }) {
         text={t.noApp}
         values={{
           download: (
-            <a href={store} {...external} className={cx("rounded font-semibold text-brand hover:underline", focusRing)}>
+            <a href={store} {...external} className={cx("inline-block rounded font-semibold text-mint hover:underline", focusRing)}>
               {t.downloadNow}
             </a>
           ),
@@ -399,7 +366,7 @@ function VideoGuideLink() {
   const { t } = useI18n();
   if (!VIDEO_GUIDE_URL) return null;
   return (
-    <a href={VIDEO_GUIDE_URL} {...external} className={cx("inline-flex items-center gap-[5px] py-[7px]", quietLink)}>
+    <a href={VIDEO_GUIDE_URL} {...external} className={cx("inline-flex items-center gap-[5px] rounded py-[7px] text-mint hover:underline", focusRing)}>
       {t.watchGuide}
       <Asset src="Play_light.svg" darkSrc="Play_dark.svg" width={15} height={15} />
     </a>
@@ -409,7 +376,7 @@ function VideoGuideLink() {
 function Phone({ icon }: { icon: number }) {
   if (!SUPPORT_PHONE) return null;
   return (
-    <a href={`tel:${SUPPORT_PHONE}`} className={cx("inline-flex items-center gap-[5px] py-[5px]", quietLink)}>
+    <a href={`tel:${SUPPORT_PHONE}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-label hover:text-ink", focusRing)}>
       <Asset src="call.svg" width={icon} height={icon} />
       {SUPPORT_PHONE}
     </a>
@@ -419,7 +386,7 @@ function Phone({ icon }: { icon: number }) {
 function Email({ icon }: { icon: number }) {
   if (!SUPPORT_EMAIL) return null;
   return (
-    <a href={`mailto:${SUPPORT_EMAIL}`} className={cx("inline-flex items-center gap-[5px] py-[5px]", quietLink)}>
+    <a href={`mailto:${SUPPORT_EMAIL}`} className={cx("inline-flex items-center gap-[5px] rounded py-[5px] text-label hover:text-ink", focusRing)}>
       <Asset src="mail.svg" width={icon} height={(icon * 2) / 3} />
       <span className="break-all">{SUPPORT_EMAIL}</span>
     </a>
@@ -456,24 +423,35 @@ export function MobileFooter() {
   );
 }
 
-const BADGE_W = 158;
+const BADGE_W = 168;
 const BADGE_H = 46;
 
-/** Official store badges (public/badges), 158×46 each. In dark mode they get a light outline (Figma). */
+/** Official store badges (public/badges), 168×46 each: black, rounded, a soft shadow and no outline. */
 function StoreBadges() {
   const { t } = useI18n();
-  // google-play.png is 646×250 with built-in padding; the badge itself is 562×166 at (42,42).
-  const scale = BADGE_H / 166;
+  // Both badges sit in the same black, rounded BADGE_W×BADGE_H box, so they look the same size
+  // although their artwork has different proportions.
+  // google-play.png is 646×250 with built-in padding; the badge is 562×166 at (42,42), with a 4px
+  // grey ring at its edge that curves inward at the corners. Show only 546×150 at (50,50), the badge
+  // well inside that ring, at BADGE_H tall (≈168 wide), centred in the black box.
+  const scale = BADGE_H / 150;
+  // app-store.svg is 119.66×40 (border made black): at BADGE_H tall it is ~138 wide, padded in black.
+  const appWidth = Math.round((BADGE_H * 119.66407) / 40);
+  // Black, rounded and lifted by a soft shadow (no outline), a little stronger on the dark theme.
+  const box = cx(
+    "block overflow-hidden rounded-[9px] bg-black shadow-[0_4px_10px_rgba(0,0,0,0.18)] dark:shadow-[0_6px_16px_rgba(0,0,0,0.55)]",
+    focusRing,
+  );
   return (
     <div className="flex flex-wrap items-center justify-center gap-5">
       <a
         href={PLAY_URL}
         {...external}
         aria-label={t.getItOnGooglePlay}
-        className={cx("grid place-items-center", focusRing)}
+        className={cx(box, "grid place-items-center")}
         style={{ width: BADGE_W, height: BADGE_H }}
       >
-        <span className="block overflow-hidden rounded-md dark:ring-1 dark:ring-white/70" style={{ width: Math.round(562 * scale), height: BADGE_H }}>
+        <span className="block overflow-hidden rounded-[9px]" style={{ width: Math.min(BADGE_W, Math.floor(546 * scale)), height: BADGE_H }}>
           <Image
             src="/badges/google-play.png"
             alt=""
@@ -481,7 +459,7 @@ function StoreBadges() {
             height={Math.round(250 * scale)}
             loading="eager"
             unoptimized
-            style={{ margin: -Math.round(42 * scale), maxWidth: "none" }}
+            style={{ margin: -Math.round(50 * scale), maxWidth: "none" }}
           />
         </span>
       </a>
@@ -489,10 +467,10 @@ function StoreBadges() {
         href={APPSTORE_URL}
         {...external}
         aria-label={t.downloadOnAppStore}
-        className={cx("grid place-items-center rounded-md dark:ring-1 dark:ring-white/70", focusRing)}
+        className={cx(box, "grid place-items-center")}
         style={{ width: BADGE_W, height: BADGE_H }}
       >
-        <Image src="/badges/app-store.svg" alt="" width={BADGE_W} height={BADGE_H} loading="eager" unoptimized />
+        <Image src="/badges/app-store.svg" alt="" width={appWidth} height={BADGE_H} loading="eager" unoptimized />
       </a>
     </div>
   );
@@ -508,13 +486,11 @@ export function WebGuideLink() {
   if (!VIDEO_GUIDE_URL) return null;
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-[15px] leading-[22px] text-label">
-      <span>
-        <PopWords text={t.notSureHow} />
-      </span>
+      {t.notSureHow}
       <a
         href={VIDEO_GUIDE_URL}
         {...external}
-        className={cx("inline-flex items-center gap-2 rounded font-semibold text-brand underline underline-offset-4", focusRing)}
+        className={cx("inline-flex items-center gap-2 rounded font-semibold text-mint underline underline-offset-4", focusRing)}
       >
         {t.watchGuide}
         <Asset src="Play_light.svg" darkSrc="Play_dark.svg" width={15} height={15} />
@@ -540,8 +516,8 @@ export function WebFooterBar() {
     <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-line pt-6 text-sm text-muted">
       {HAS_CONTACT && (
         <div className="flex flex-wrap items-center gap-x-6">
-          <Email icon={20} />
-          <Phone icon={20} />
+          <Email icon={16} />
+          <Phone icon={16} />
         </div>
       )}
       <p className="text-[13px]">{t.copyright}</p>

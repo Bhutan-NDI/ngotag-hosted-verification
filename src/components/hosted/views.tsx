@@ -66,22 +66,12 @@ function ConnectCard({ mode, children }: { mode: DeviceMode; children: ReactNode
 }
 
 /** "Continue with Bhutan NDI Wallet" / "Scan with …" with an optional return line (DL-009). */
-function TitleStack({
-  title,
-  session,
-  showReturn,
-  web,
-}: {
-  title: string;
-  session?: PublicSession;
-  showReturn: boolean;
-  web?: boolean;
-}) {
+function TitleStack({ title, session, showReturn }: { title: string; session?: PublicSession; showReturn: boolean }) {
   const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-1 text-center">
       <h1 className="text-[19px] font-semibold leading-tight text-ink">
-        <Fmt text={title} values={{ brand: <BrandName tone={web ? "brand" : "mint"} /> }} />
+        <Fmt text={title} values={{ brand: <BrandName /> }} />
       </h1>
       {showReturn && session && (
         <p className="text-[13px] leading-[18px] text-muted">
@@ -99,23 +89,28 @@ function TitleStack({
 /** Round QR badge: a 192px PNG export of NDI's QR logo (the source artwork is not in this repo). */
 const QR_LOGO = "/qr-logo.png";
 
-/** Phone: 203×197 frame, 162px code (Figma 8). Web: 289×281 frame, 232px code (Self Hosted Final). */
+/**
+ * Phone: 162px code (Figma 8). Web: 232px code (Self Hosted Final). The frame has a fixed size:
+ * the code plus 20px padding and the 3px border on each side, so "Scanned" takes exactly the same
+ * space (its text wraps inside).
+ */
 const QR = {
-  sm: { frame: "h-[197px] w-[203px] rounded-[20px]", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
-  lg: { frame: "h-[281px] w-[289px] rounded-[24px]", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
+  sm: { frame: "size-[208px] rounded-[20px]", code: 162, badge: 40, title: "text-[19px]", body: "text-sm leading-5" },
+  lg: { frame: "size-[278px] rounded-[24px]", code: 232, badge: 56, title: "text-xl", body: "text-[15px] leading-[22px]" },
 } as const;
 
 /**
  * Mint-bordered frame. Holds the QR code, or — once the wallet has scanned — the "Scanned" status
  * in its place, so the page layout never moves and a used code can't be scanned again (DL-016).
- * The code sits on its own white tile so it stays scannable in dark mode.
+ * Light mode: black code on white. Dark mode: white code on the dark frame (inverted), no white
+ * background. Check with the Bhutan NDI app's scanner that it reads the inverted code.
  */
 function QrFrame({ session, scanned, size = "sm" }: { session?: PublicSession; scanned: boolean; size?: "sm" | "lg" }) {
   const { t } = useI18n();
   const value = session?.proofRequestURL;
   const q = QR[size];
   return (
-    <div className={cx("flex shrink-0 flex-col items-center justify-center gap-3 border-3 border-mint bg-surface p-4", q.frame)}>
+    <div className={cx("flex shrink-0 flex-col items-center justify-center gap-3 border-3 border-mint bg-surface p-5", q.frame)}>
       {scanned ? (
         <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
           <Spinner />
@@ -127,13 +122,14 @@ function QrFrame({ session, scanned, size = "sm" }: { session?: PublicSession; s
       ) : value ? (
         // The QR code carries the bare invitation only, never the deep link (DL-004).
         // Level H tolerates ~30% damage, so the centre badge stays scannable.
-        <span className="rounded-md bg-white p-1">
+        // Modules in the text colour on a transparent background: black in light mode, white in dark mode.
+        <span className="block text-black dark:text-white">
           <QRCodeSVG
             value={value}
             size={q.code}
             level="H"
-            fgColor="#000000"
-            bgColor="#ffffff"
+            fgColor="currentColor"
+            bgColor="transparent"
             title={t.qrTitle}
             className="block shrink-0"
             imageSettings={{ src: QR_LOGO, width: q.badge, height: q.badge, excavate: false }}
@@ -217,7 +213,7 @@ function WebScan({ view, session, onOpenWallet }: StateViewProps) {
   const scanned = view === "scanned";
   return (
     <div className="animate-ndi-fade flex w-full max-w-[480px] flex-col items-center gap-8">
-      <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} web />
+      <TitleStack title={t.scanTitle} session={session} showReturn={!scanned} />
       <QrFrame session={session} scanned={scanned} size="lg" />
       {/* The other path, so a wrong device guess is never a dead end (HVP-SD §5.6). */}
       {session?.deepLinkURL && <OpenOnThisDevice disabled={scanned} onClick={onOpenWallet} />}
@@ -245,7 +241,7 @@ function OpenOnThisDevice({ disabled, onClick }: { disabled: boolean; onClick?: 
               disabled={disabled}
               className={cx(
                 "inline-flex items-center gap-1.5 rounded font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                disabled ? "cursor-not-allowed text-disabled" : "text-brand underline underline-offset-4",
+                disabled ? "cursor-not-allowed text-disabled" : "text-mint underline underline-offset-4",
               )}
             >
               {t.openNdiApp}

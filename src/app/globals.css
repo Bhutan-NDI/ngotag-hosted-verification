@@ -24,13 +24,22 @@
   --color-primary: #124143; /* buttons, active toggle */
   --color-primary-hover: #0d3133;
   --color-on-primary: #ffffff; /* text and icons on primary */
+  --color-button: #124143; /* filled buttons (mint #5AC994 in dark mode) */
+  --color-button-hover: #0d3133;
+  --color-on-button: #ffffff;
+  --color-grid-line: rgba(61, 168, 118, 0.08); /* web view: left panel grid, #3DA876 at 8% */
   --color-brand: #237a55; /* text accents: QR toggle, Open Bhutan NDI, Download Now!, steps */
-  --color-mint: #5ac994; /* "Bhutan NDI" in phone titles, QR frame, icons */
+  --color-mint: #5ac994; /* "Bhutan NDI" and text links in both themes (web and phone), QR frame, icons */
   --color-mint-soft: #e3f4ec; /* status icon circles, step numbers */
   --color-tile: #141b29; /* app icon tile */
   --color-glow: rgba(90, 201, 148, 0.22); /* web view: page glow, top left (mint) */
   --color-glow-2: rgba(80, 120, 118, 0.2); /* web view: page shade, bottom right (grey-teal) */
   --color-panel-glow: rgba(90, 201, 148, 0.38); /* web view: glow behind the phone */
+  /*
+   * Green fade, light mint on the left to deep teal on the right (reference: the "Sign in" button).
+   * Light mode uses deeper greens so text and white button labels stay readable on white.
+   */
+  --gradient-brand: linear-gradient(100deg, #3a9d6e 0%, #237a55 50%, #1a5c55 100%); /* green text */
   --shadow-ndi-card: 0 18px 44px -12px rgba(18, 65, 67, 0.22), 0 4px 12px rgba(18, 65, 67, 0.06); /* web view: left card */
 }
 
@@ -58,6 +67,11 @@
   --color-glow: rgba(90, 201, 148, 0.12);
   --color-glow-2: rgba(40, 180, 170, 0.15);
   --color-panel-glow: rgba(90, 201, 148, 0.27);
+  --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
+  --color-button: #5ac994;
+  --color-button-hover: #4db885;
+  --color-on-button: #06241a;
+  --gradient-brand: linear-gradient(100deg, #b2f0cc 0%, #78c79c 50%, #4c8686 100%);
   --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
 }
 
@@ -82,7 +96,24 @@
     --color-glow: rgba(90, 201, 148, 0.12);
     --color-glow-2: rgba(40, 180, 170, 0.15);
     --color-panel-glow: rgba(90, 201, 148, 0.27);
+    --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
+    --color-button: #5ac994;
+    --color-button-hover: #4db885;
+    --color-on-button: #06241a;
+    --gradient-brand: linear-gradient(100deg, #b2f0cc 0%, #78c79c 50%, #4c8686 100%);
     --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
+  }
+}
+
+/* `light:` is the opposite of `dark:` (used by .text-fade-light). */
+@custom-variant light {
+  &:where([data-theme="light"], [data-theme="light"] *) {
+    @slot;
+  }
+  @media not (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="dark"]), :root:not([data-theme="dark"]) *) {
+      @slot;
+    }
   }
 }
 
@@ -182,6 +213,39 @@ html:lang(dz) h1 {
   }
 }
 
+/*
+ * Green text with the green fade: the gradient is painted through the letters. `color`
+ * stays the solid green, so underlines, forced-colours mode and browsers without background-clip:
+ * text still show green.
+ */
+.text-fade {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* The fade in light mode only; solid text colour in dark mode (the step numbers). */
+.text-fade-light {
+  @variant light {
+    background-image: var(--gradient-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+.text-fade::selection,
+.text-fade *::selection {
+  -webkit-text-fill-color: currentColor;
+}
+@media (forced-colors: active) {
+  .text-fade {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
 /* The left card itself: pops in while its shadow grows from flat to lifted, then keeps it. */
 @keyframes ndi-card-pop {
   from {
@@ -209,15 +273,24 @@ html:lang(dz) h1 {
   animation: ndi-pop-up 0.7s cubic-bezier(0.34, 1.3, 0.64, 1) var(--ndi-pop-delay, 0ms) both;
 }
 
-/* Web view, "How to scan": each word pops up while the pointer is over it (PopWords). */
-.ndi-pop-word {
-  display: inline-block;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+/*
+ * Web view: every enabled link and button pops up a little on hover and settles back on press.
+ * Disabled controls (e.g. "Open Bhutan NDI app" once scanned) stay still.
+ */
+.ndi-web :is(a, button):not(:disabled) {
+  transition:
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.18s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 @media (hover: hover) {
-  .ndi-pop-word:hover {
-    transform: translateY(-3px) scale(1.12);
+  .ndi-web :is(a, button):not(:disabled):hover {
+    transform: translateY(-2px) scale(1.03);
   }
+}
+.ndi-web :is(a, button):not(:disabled):active {
+  transform: scale(0.98);
 }
 
 .animate-ndi-spin {
@@ -235,9 +308,9 @@ html:lang(dz) h1 {
   .animate-ndi-pop-up {
     animation: none;
   }
-  .ndi-pop-word,
-  .ndi-pop-word:hover {
-    transition: none;
+  .ndi-web :is(a, button),
+  .ndi-web :is(a, button):hover,
+  .ndi-web :is(a, button):active {
     transform: none;
   }
 }
@@ -250,10 +323,32 @@ html:lang(dz) h1 {
     var(--color-canvas);
 }
 
+/*
+ * Guide panel (Self Hosted Final, section 4). Layers: panel fill, then the grid, then the mint glow,
+ * then the content. The grid is 32px squares that fade in from the top (hidden at the top, 15% at
+ * 35% of the height, full from 70%), so the text sits on a clean surface.
+ */
 .ndi-panel-grid {
-  background:
-    radial-gradient(60% 45% at 75% 100%, var(--color-panel-glow), transparent 75%),
-    linear-gradient(var(--color-panel-line) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, var(--color-panel-line) 1px, transparent 1px) 0 0 / 48px 48px,
-    var(--color-panel);
+  position: relative;
+  isolation: isolate;
+  background: var(--color-panel);
+}
+.ndi-panel-grid::before,
+.ndi-panel-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ndi-panel-grid::before {
+  background-image:
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.15) 35%, #000 70%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.15) 35%, #000 70%);
+}
+.ndi-panel-grid::after {
+  background: radial-gradient(60% 45% at 75% 100%, var(--color-panel-glow), transparent 75%);
 }
