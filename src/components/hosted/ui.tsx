@@ -401,7 +401,7 @@ export function MobileFooter() {
   const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-2.5 text-[13px]">
-      <NoAppLine className="py-[7px]" />
+      <NoAppLine className="py-[7px] text-muted" />
       {HAS_SUPPORT && (
         <div className="flex flex-col items-center gap-0.5 pt-[11px] text-muted">
           <p className="font-semibold text-label">{t.support}</p>
@@ -497,7 +497,7 @@ export function WebGuideLink() {
 export function DownloadBlock() {
   return (
     <div className="flex flex-col items-center gap-4 text-[15px]">
-      <NoAppLine className="text-faint" />
+      <NoAppLine className="text-faint font-medium" />
       <StoreBadges />
     </div>
   );
