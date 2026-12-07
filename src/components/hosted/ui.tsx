@@ -123,7 +123,8 @@ export function NdiMark() {
     <div
       role="img"
       aria-label={t.logoAlt}
-      className="relative size-16 shrink-0 overflow-hidden rounded-[13px] bg-tile shadow-[0_4px_12px_rgba(0,0,0,0.14)]"
+      // Dark: a thin light inner edge, as an iPhone icon on a dark wallpaper; the drop shadow cannot show there.
+      className="relative size-16 shrink-0 overflow-hidden rounded-[13px] bg-tile shadow-[0_4px_12px_rgba(0,0,0,0.14)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16),inset_0_1px_0_rgba(255,255,255,0.12)]"
     >
       <Image
         src={`${A}/ndi-mark.png`}
@@ -170,7 +171,8 @@ export function LanguageToggle({ className }: { className?: string }) {
               active ? "bg-primary text-on-primary" : "text-label hover:bg-canvas",
             )}
           >
-            {t.langShort[l]}
+            {/* Jomolhari's stacked vowels pull the Dzongkha label up and left of centre. */}
+            {l === "dz" ? <span className="translate-x-px translate-y-[3px]">{t.langShort[l]}</span> : t.langShort[l]}
           </button>
         );
       })}
@@ -287,7 +289,8 @@ export function Divider({ className }: { className?: string }) {
 /** The wallet's scan button, shown inline in the scan steps. */
 export function ScanButton({ size = "sm", className }: { size?: "sm" | "lg"; className?: string }) {
   const { t } = useI18n();
-  const [w, h] = size === "lg" ? [28, 26] : [21.5, 20];
+  // scan-button.png is 71×70: keep its ratio.
+  const [w, h] = size === "lg" ? [28, 27.6] : [21.5, 21.2];
   return (
     <Asset
       src="scan-button.png"
@@ -352,7 +355,7 @@ function NoAppLine({ className }: { className?: string }) {
         text={t.noApp}
         values={{
           download: (
-            <a href={store} {...external} className={cx("inline-block rounded font-semibold text-mint hover:underline", focusRing)}>
+            <a href={store} {...external} className={cx("inline-block rounded font-semibold text-mint underline underline-offset-4 hover:text-[#3da876] hover:decoration-2 dark:hover:text-[#7ddcac]", focusRing)}>
               {t.downloadNow}
             </a>
           ),
@@ -430,6 +433,11 @@ const BADGE_H = 46;
  * proportions and corners are the stores' own (Google Play ~3.4:1, App Store 3:1), so each link
  * is cut to its badge: no empty slot beside the App Store art, and the focus ring follows its corners.
  */
+/** The two badges draw their grey edge differently (App Store lighter and thicker); one identical edge on top of each. */
+function BadgeEdge() {
+  return <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] border border-[#a6a6a6]" />;
+}
+
 function StoreBadges() {
   const { t } = useI18n();
   // google-play.png is 646×250 with built-in padding; the badge itself is 562×166 at (42,42),
@@ -444,7 +452,7 @@ function StoreBadges() {
         href={PLAY_URL}
         {...external}
         aria-label={t.getItOnGooglePlay}
-        className={cx("block overflow-hidden rounded-[6px] transition-opacity hover:opacity-85", focusRing)}
+        className={cx("relative block overflow-hidden rounded-[6px] transition-opacity hover:opacity-85", focusRing)}
         style={{ width: playW, height: BADGE_H }}
       >
         <Image
@@ -456,15 +464,17 @@ function StoreBadges() {
           unoptimized
           style={{ margin: -Math.round(42 * scale), maxWidth: "none" }}
         />
+        <BadgeEdge />
       </a>
       <a
         href={APPSTORE_URL}
         {...external}
         aria-label={t.downloadOnAppStore}
-        className={cx("block rounded-[10px] transition-opacity hover:opacity-85", focusRing)}
+        className={cx("relative block rounded-[10px] transition-opacity hover:opacity-85", focusRing)}
         style={{ width: appW, height: BADGE_H }}
       >
         <Image src="/badges/app-store.svg" alt="" width={appW} height={BADGE_H} loading="eager" unoptimized />
+        <BadgeEdge />
       </a>
     </div>
   );
