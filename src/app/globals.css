@@ -21,6 +21,7 @@
   --color-panel: #f2f8f5; /* web view: left panel */
   --color-panel-line: rgba(35, 122, 85, 0.07); /* web view: left panel grid and border */
   --color-line: #e3e7e6; /* divider, toggle border */
+  --color-card-line: transparent; /* phone card edge: dark mode only (.ndi-phone) */
   --color-ink: #1a1f1f; /* headings */
   --color-label: #4a5252; /* "Get Support", step and intro text, inactive toggle */
   --color-muted: #6f7777; /* body and footer text */
@@ -138,6 +139,24 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+/*
+ * Phone view (Figma): in dark mode a lighter page and card than the web view, and a 1px edge on the
+ * card so it stands out. Web dark keeps the tokens above. Light mode is unchanged (no edge).
+ */
+.ndi-phone {
+  @variant dark {
+    --color-canvas: #141b29;
+    --color-surface: #1b2433;
+    --color-card-line: #2e3a4f;
+  }
+}
+html:has(body > main.ndi-phone),
+body:has(> main.ndi-phone) {
+  @variant dark {
+    background: #141b29;
+  }
 }
 
 html,

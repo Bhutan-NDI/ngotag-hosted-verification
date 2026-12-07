@@ -79,12 +79,12 @@ export function WebLayout({ left, children }: { left: LeftPanel; children: React
     <div className="ndi-web relative mx-auto w-full max-w-[1328px] rounded-[32px] border border-line/60 bg-surface p-2 shadow-[0_24px_64px_rgba(18,65,67,0.10)] desk:grid desk:h-[min(760px,calc(100dvh-4rem))] desk:min-h-min desk:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
       {/* On a laptop the card fits the window (up to 760px) and the hand-phone shrinks to the space left;
           it only grows past the window, and the page scrolls, when the content itself is taller. */}
-      {/* Theme and language switches in the card's top-right corner. The language switch shows on the
-          Ready family only, the screens with the scan steps on the left (UXD-11). The card is 32px
-          round: the 24px panel plus the 8px gap, so the corners stay parallel. */}
+      {/* Theme and language switches in the card's top-right corner, on every state, so a citizen who
+          lands on a status screen can still switch to Dzongkha (UXD-11). The card is 32px round: the
+          24px panel plus the 8px gap, so the corners stay parallel. */}
       <div className="absolute right-6 top-6 z-10 flex items-center gap-4">
         <ThemeToggle className="hidden desk:grid" />
-        {left === "how-to-scan" && <LanguageToggle />}
+        <LanguageToggle />
       </div>
       <aside
         className={cx(

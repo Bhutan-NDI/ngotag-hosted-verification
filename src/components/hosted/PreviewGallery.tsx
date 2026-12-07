@@ -79,7 +79,7 @@ export function PreviewGallery() {
               className={cx(
                 "flex justify-center rounded-[28px] border border-line",
                 // Web: the full two-panel layout at the Figma frame width (Self Hosted Final, 1440px).
-                mode === "mobile" ? "w-[390px] max-w-full px-4 py-8" : "ndi-web-canvas w-[1440px] max-w-full p-14",
+                mode === "mobile" ? "ndi-phone w-[390px] max-w-full bg-canvas px-4 py-8" : "ndi-web-canvas w-[1440px] max-w-full p-14",
               )}
             >
               <StateView view={view} mode={mode} session={demoSession(view)} onShowQr={() => {}} onHideQr={() => {}} />

@@ -45,7 +45,8 @@ export interface StateViewProps extends ViewActions {
 /* Layout                                                                    */
 /* ------------------------------------------------------------------------ */
 
-const cardBase = "relative w-full min-w-0 rounded-3xl bg-surface shadow-[0_4px_16px_rgba(0,0,0,0.06)]";
+/** Phone cards. The edge only shows in dark mode (--color-card-line, see .ndi-phone in globals.css). */
+const cardBase = "relative w-full min-w-0 rounded-3xl bg-surface shadow-[0_4px_16px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-card-line";
 
 /**
  * Card for the Ready family of screens, with the language toggle top-right.
@@ -305,7 +306,13 @@ export function Status({
     </div>
   );
   if (web) return content;
-  return <section className={cx(cardBase, "max-w-[420px] px-5 pb-7 pt-9")}>{content}</section>;
+  // Phone: the language switch on every card, as on Ready (UXD-11), with the same 64px above the icon.
+  return (
+    <section className={cx(cardBase, "max-w-[420px] px-5 pb-7 pt-16")}>
+      <LanguageToggle className="absolute right-4 top-4" />
+      {content}
+    </section>
+  );
 }
 
 /**
@@ -473,5 +480,5 @@ export function Frame({ children, mode }: { children: ReactNode; mode?: DeviceMo
       </main>
     );
   }
-  return <main className="flex min-h-dvh w-full items-start justify-center px-4 pb-8 pt-8 sm:pt-16">{children}</main>;
+  return <main className="ndi-phone flex min-h-dvh w-full items-start justify-center bg-canvas px-4 pb-8 pt-8 sm:pt-16">{children}</main>;
 }

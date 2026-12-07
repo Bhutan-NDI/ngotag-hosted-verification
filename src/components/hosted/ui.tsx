@@ -366,7 +366,7 @@ function VideoGuideLink() {
   const { t } = useI18n();
   if (!VIDEO_GUIDE_URL) return null;
   return (
-    <a href={VIDEO_GUIDE_URL} {...external} className={cx("inline-flex items-center gap-[5px] rounded py-[7px] text-mint hover:underline", focusRing)}>
+    <a href={VIDEO_GUIDE_URL} {...external} className={cx("inline-flex items-center gap-[5px] rounded py-[7px] text-muted hover:underline", focusRing)}>
       {t.watchGuide}
       <Asset src="Play_light.svg" darkSrc="Play_dark.svg" width={15} height={15} />
     </a>
