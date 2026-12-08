@@ -77,8 +77,9 @@ export function PreviewGallery() {
             <figcaption className="text-base font-semibold text-primary">{label}</figcaption>
             <div
               className={cx(
-                "flex justify-center rounded-[28px] border border-line px-4 py-8",
-                mode === "mobile" ? "w-[390px] max-w-full" : "w-[706px] max-w-full",
+                "flex justify-center rounded-[28px] border border-line",
+                // Web: the full two-panel layout at the Figma frame width (Self Hosted Final, 1440px).
+                mode === "mobile" ? "ndi-phone w-[390px] max-w-full bg-canvas px-4 py-8" : "ndi-web-canvas w-[1440px] max-w-full p-14",
               )}
             >
               <StateView view={view} mode={mode} session={demoSession(view)} onShowQr={() => {}} onHideQr={() => {}} />

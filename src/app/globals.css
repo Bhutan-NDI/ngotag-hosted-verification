@@ -1,33 +1,162 @@
 @import "tailwindcss";
 
 /*
- * Design tokens — Bhutan NDI hosted page (light theme only; the Figma dark
- * frames are intentionally not implemented). Values from the Figma file
- * "Current direction — Bhutan NDI hosted page".
+ * Design tokens — Bhutan NDI hosted page. Light values from the Figma file "NDI Integration UI
+ * design"; the dark values below follow the "Self Hosted Final" dark frames. The theme follows the
+ * device setting unless the web view's switch has stored a choice.
  */
 @theme {
   /* Inter for Latin; Noto Serif Tibetan picks up Dzongkha glyphs. */
   --font-sans: var(--font-inter), var(--font-tibetan), ui-sans-serif, system-ui, sans-serif;
+  /* Web view, left panel headings and step numbers (spec §3). */
+  --font-display: var(--font-host-grotesk), var(--font-tibetan), ui-sans-serif, system-ui, sans-serif;
+
+  /* Two-panel web layout from 1140px (`desk:`): below it the QR side would get under ~374px. */
+  --breakpoint-desk: 71.25rem;
+  /* The language switch's Dzongkha label (design: Jomolhari). */
+  --font-jomolhari: var(--font-jomolhari-face), var(--font-tibetan), serif;
 
   --color-canvas: #eef2f1; /* page background */
-  --color-surface: #ffffff; /* cards */
+  --color-surface: #ffffff; /* cards; the web view's right panel */
+  --color-panel: #f2f8f5; /* web view: left panel */
+  --color-panel-line: rgba(35, 122, 85, 0.07); /* web view: left panel grid and border */
   --color-line: #e3e7e6; /* divider, toggle border */
+  --color-card-line: transparent; /* phone card edge: dark mode only (.ndi-phone) */
   --color-ink: #1a1f1f; /* headings */
-  --color-label: #4a5252; /* "Get Support", status lines, inactive toggle */
+  --color-label: #4a5252; /* "Get Support", step and intro text, inactive toggle */
   --color-muted: #6f7777; /* body and footer text */
+  --color-faint: #979797; /* web view: "Don't have the app?" line */
   --color-disabled: #a3abaa; /* disabled text link */
   --color-dot: #c2c8c7; /* "·" separator */
 
-  --color-primary: #124143; /* buttons, active toggle, text links */
+  --color-primary: #124143; /* buttons, active toggle */
   --color-primary-hover: #0d3133;
-  --color-brand: #237a55; /* text accents: QR toggle, Open Bhutan NDI, Download Now! */
-  --color-mint: #5ac994; /* "Bhutan NDI" in titles, web guide pill, QR frame, icons */
-  --color-mint-soft: #e3f4ec; /* status icon circles */
+  --color-on-primary: #ffffff; /* text and icons on primary */
+  --color-button: #124143; /* filled buttons (mint #5AC994 in dark mode) */
+  --color-button-hover: #0d3133;
+  --color-on-button: #ffffff;
+  --color-grid-line: rgba(61, 168, 118, 0.08); /* web view: left panel grid, #3DA876 at 8% */
+  /* "in your hands.": brand mint with a lighter band sweeping through, both themes. */
+  --gradient-wave: linear-gradient(105deg, #5ac994, #5ac994 30%, #7ddcac 44%, #9deec4 50%, #7ddcac 56%, #5ac994 70%, #5ac994);
+  --color-brand: #237a55; /* text accents: QR toggle, Open Bhutan NDI, Download Now!, steps */
+  --color-mint: #5ac994; /* "Bhutan NDI" and text links in both themes (web and phone), QR frame, icons */
+  --color-mint-soft: #e3f4ec; /* status icon circles, step numbers */
   --color-tile: #141b29; /* app icon tile */
+  --color-glow: rgba(90, 201, 148, 0.22); /* web view: page glow, top left (mint) */
+  --color-glow-2: rgba(80, 120, 118, 0.2); /* web view: page shade, bottom right (grey-teal) */
+  --color-panel-glow: rgba(90, 201, 148, 0.38); /* web view: glow behind the phone */
+  --shadow-ndi-card: 0 18px 44px -12px rgba(18, 65, 67, 0.22), 0 4px 12px rgba(18, 65, 67, 0.06); /* web view: left card */
+}
+
+/*
+ * Dark theme. By default the page follows the device setting; the web view's theme switch stores
+ * an explicit choice as <html data-theme="light|dark"> (src/lib/theme.ts), which wins.
+ */
+:root[data-theme="dark"] {
+  --color-canvas: #0b1019;
+  --color-surface: #141b29;
+  --color-panel: #1b2433;
+  --color-panel-line: rgba(197, 204, 216, 0.06);
+  --color-line: #2e3a4f;
+  --color-ink: #ffffff;
+  --color-label: #c5ccd8;
+  --color-muted: #8b95a5;
+  --color-faint: #8b95a5;
+  --color-disabled: #7c828a;
+  --color-dot: #3a4659;
+  --color-primary: #5ac994;
+  --color-primary-hover: #4db885;
+  --color-on-primary: #06241a;
+  --color-brand: #5ac994;
+  --color-mint-soft: #233d41;
+  --color-glow: rgba(90, 201, 148, 0.12);
+  --color-glow-2: rgba(40, 180, 170, 0.15);
+  --color-panel-glow: rgba(90, 201, 148, 0.27);
+  --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
+  --color-button: #5ac994;
+  --color-button-hover: #4db885;
+  --color-on-button: #06241a;
+  --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-canvas: #0b1019;
+    --color-surface: #141b29;
+    --color-panel: #1b2433;
+    --color-panel-line: rgba(197, 204, 216, 0.06);
+    --color-line: #2e3a4f;
+    --color-ink: #ffffff;
+    --color-label: #c5ccd8;
+    --color-muted: #8b95a5;
+    --color-faint: #8b95a5;
+    --color-disabled: #7c828a;
+    --color-dot: #3a4659;
+    --color-primary: #5ac994;
+    --color-primary-hover: #4db885;
+    --color-on-primary: #06241a;
+    --color-brand: #5ac994;
+    --color-mint-soft: #233d41;
+    --color-glow: rgba(90, 201, 148, 0.12);
+    --color-glow-2: rgba(40, 180, 170, 0.15);
+    --color-panel-glow: rgba(90, 201, 148, 0.27);
+    --color-grid-line: rgba(90, 201, 148, 0.06); /* #5AC994 at 6% */
+    --color-button: #5ac994;
+    --color-button-hover: #4db885;
+    --color-on-button: #06241a;
+    --shadow-ndi-card: 0 20px 48px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(90, 201, 148, 0.06);
+  }
+}
+
+/* `short:` windows up to 820px tall (a 1080p laptop leaves ~915px): the web view tightens its gaps. */
+/* Tailwind v4 gives buttons the default cursor; every enabled button, text ones included, gets the hand. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@custom-variant short (@media (max-height: 820px));
+
+/* `dark:` utilities follow the same rule as the tokens above. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
 }
 
 :root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
   color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/*
+ * Phone view (Figma): in dark mode a lighter page and card than the web view, and a 1px edge on the
+ * card so it stands out. Web dark keeps the tokens above. Light mode is unchanged (no edge).
+ */
+.ndi-phone {
+  @variant dark {
+    --color-canvas: #141b29;
+    --color-surface: #1b2433;
+    --color-card-line: #2e3a4f;
+  }
+}
+html:has(body > main.ndi-phone),
+body:has(> main.ndi-phone) {
+  @variant dark {
+    background: #141b29;
+  }
 }
 
 html,
@@ -77,6 +206,101 @@ html:lang(dz) h1 {
   }
 }
 
+/*
+ * Web view, left panel: each item pops in (a slight scale-up, easing out), one after
+ * another. Set the order with style={{ "--ndi-pop-delay": "120ms" }}.
+ */
+@keyframes ndi-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The phone rises from below the panel edge. */
+@keyframes ndi-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/*
+ * "in your hands.": the website's moving band (bhutanndi.com, ndi-wave-text, spec §3.2), sliding
+ * back and forth over 6.5s; still with reduced motion. Solid mint where background-clip is missing.
+ */
+@keyframes ndi-wave {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+.ndi-wave-text {
+  color: var(--color-mint);
+  background-image: var(--gradient-wave);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ndi-wave 6.5s ease-in-out infinite alternate;
+}
+
+/* Gradient text stays readable when selected and in forced-colours (high contrast) mode. */
+.ndi-wave-text::selection {
+  -webkit-text-fill-color: currentColor;
+}
+@media (forced-colors: active) {
+  .ndi-wave-text {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* The left card itself: pops in while its shadow grows from flat to lifted, then keeps it. */
+@keyframes ndi-card-pop {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    box-shadow: var(--shadow-ndi-card);
+  }
+}
+
+.animate-ndi-card {
+  box-shadow: var(--shadow-ndi-card);
+  animation: ndi-card-pop 0.6s ease-out both;
+}
+
+.animate-ndi-pop {
+  animation: ndi-pop-in 0.5s ease-out var(--ndi-pop-delay, 0ms) both;
+}
+
+.animate-ndi-pop-up {
+  animation: ndi-pop-up 0.7s ease-out var(--ndi-pop-delay, 0ms) both;
+}
+
+/* Web view: links and buttons change colour, underline or opacity on hover; nothing moves. */
+.ndi-web :is(a, button):not(:disabled) {
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    opacity 0.15s ease-out;
+}
+
 .animate-ndi-spin {
   animation: ndi-spin 0.9s linear infinite;
 }
@@ -86,7 +310,51 @@ html:lang(dz) h1 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-ndi-fade {
+  .animate-ndi-fade,
+  .animate-ndi-card,
+  .animate-ndi-pop,
+  .animate-ndi-pop-up {
     animation: none;
   }
+  .ndi-wave-text {
+    animation: none;
+  }
+}
+
+/* Web view (Figma "Self Hosted Final"): mint glow on the page, grid and glow in the left panel. */
+.ndi-web-canvas {
+  background:
+    radial-gradient(55% 65% at 0% 0%, var(--color-glow), transparent 70%),
+    radial-gradient(45% 55% at 100% 100%, var(--color-glow-2), transparent 70%),
+    var(--color-canvas);
+}
+
+/*
+ * Guide panel (Self Hosted Final, section 4). Layers: panel fill, then the grid, then the mint glow,
+ * then the content. The grid is 32px squares that fade in from the top (hidden at the top, 15% at
+ * 35% of the height, full from 70%), so the text sits on a clean surface.
+ */
+.ndi-panel-grid {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-panel);
+}
+.ndi-panel-grid::before,
+.ndi-panel-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.ndi-panel-grid::before {
+  background-image:
+    linear-gradient(var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.15) 35%, #000 70%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.15) 35%, #000 70%);
+}
+.ndi-panel-grid::after {
+  background: radial-gradient(60% 45% at 75% 100%, var(--color-panel-glow), transparent 75%);
 }
