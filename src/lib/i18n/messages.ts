@@ -18,6 +18,8 @@ export const isLang = (v: unknown): v is Lang => LANGS.includes(v as Lang);
 export interface Messages {
   languageLabel: string;
   langShort: Record<Lang, string>;
+  themeToDark: string;
+  themeToLight: string;
   logoAlt: string;
   returnLine: string;
 
@@ -36,8 +38,22 @@ export interface Messages {
   stepTapScan: string;
   scanButtonAlt: string;
   qrTitle: string;
-  usingThisDevice: string;
-  openNdi: string;
+
+  // Web view (Figma "Self Hosted Final"): left panel, "open on this device", footer
+  howToScan: string;
+  step1Title: string;
+  step1Body: string;
+  step2Title: string;
+  step2Body: string;
+  step3Title: string;
+  step3Body: string;
+  notSureHow: string;
+  heroLine1: string;
+  heroLine2: string;
+  heroBody: string;
+  haveAppOnDevice: string;
+  openNdiApp: string;
+  copyright: string;
 
   // Scanned (DL-016) — never "Verifying your details": nothing is approved yet
   scanned: string;
@@ -88,6 +104,8 @@ export interface Messages {
 const en: Messages = {
   languageLabel: "Language",
   langShort: { en: "EN", dz: "རྫོང་ཁ" },
+  themeToDark: "Switch to dark theme",
+  themeToLight: "Switch to light theme",
   logoAlt: "Bhutan NDI app",
   returnLine: "You'll return to {host}",
 
@@ -104,8 +122,21 @@ const en: Messages = {
   stepTapScan: "Tap the scan button {scan} and scan this QR code",
   scanButtonAlt: "scan",
   qrTitle: "Scan with the Bhutan NDI app",
-  usingThisDevice: "Using this phone or tablet?",
-  openNdi: "Open Bhutan NDI",
+
+  howToScan: "How to scan",
+  step1Title: "Open the Bhutan NDI app",
+  step1Body: "On the phone where your Bhutan NDI app is set up.",
+  step2Title: "Tap the scan button {scan}",
+  step2Body: "In the middle of the bar at the bottom of the app.",
+  step3Title: "Scan this QR code",
+  step3Body: "Then accept or decline the request in the app.",
+  notSureHow: "Not sure how?",
+  heroLine1: "Your identity,",
+  heroLine2: "in your hands.",
+  heroBody: "One Bhutan NDI app for every service. You choose what to share, and nothing is shared without your consent.",
+  haveAppOnDevice: "Have the Bhutan NDI app on this device? {open}",
+  openNdiApp: "Open Bhutan NDI app",
+  copyright: "© Bhutan National Digital Identity Ltd.",
 
   scanned: "Scanned",
   scannedBody: "Accept or decline in your Bhutan NDI app.",
@@ -153,6 +184,8 @@ const en: Messages = {
 const dz: Messages = {
   languageLabel: "སྐད་ཡིག",
   langShort: en.langShort,
+  themeToDark: "ནག་པོའི་བརྗོད་དོན་ལུ་ སོར།",
+  themeToLight: "དཀར་པོའི་བརྗོད་དོན་ལུ་ སོར།",
   logoAlt: "Bhutan NDI གློག་རིམ།",
   returnLine: "ཁྱོད་ {host} ལུ་ ལོག་འོང་།",
 
@@ -169,8 +202,21 @@ const dz: Messages = {
   stepTapScan: "སྐེན་གྱི་ཨེབ་རྟ {scan} ལུ་ ཨེབ་སྟེ་ QR ཨང་རྟགས་འདི་ སྐེན་འབད།",
   scanButtonAlt: "སྐེན།",
   qrTitle: "Bhutan NDI གློག་རིམ་གྱིས་ སྐེན་འབད།",
-  usingThisDevice: "བརྒྱུད་འཕྲིན་ ཡང་ན་ ཊེབ་ལེཊི་འདི་ཐོག་ཨིན་ན?",
-  openNdi: "Bhutan NDI ཁ་ཕྱེ།",
+
+  howToScan: "སྐེན་འབད་ཐངས།",
+  step1Title: "Bhutan NDI གློག་རིམ་ ཁ་ཕྱེ།",
+  step1Body: "Bhutan NDI གློག་རིམ་ གཞི་སྒྲིག་འབད་ཡོད་པའི་ བརྒྱུད་འཕྲིན་ཐོག་ལུ།",
+  step2Title: "སྐེན་གྱི་ཨེབ་རྟ {scan} ལུ་ ཨེབ།",
+  step2Body: "གློག་རིམ་གྱི་ མཇུག་གི་ཕྲ་རིང་གི་ བར་ན་ཡོད།",
+  step3Title: "QR ཨང་རྟགས་འདི་ སྐེན་འབད།",
+  step3Body: "དེ་ལས་ གློག་རིམ་ནང་ ཞུ་བ་ ཁས་ལེན་ ཡང་ན་ ཁས་མ་ལེན་འབད།",
+  notSureHow: "ག་དེ་སྦེ་འབད་ནི་ཨིན་ན་ མ་ཤེས་ག?",
+  heroLine1: "ཁྱོད་ཀྱི་ ངོ་རྟགས་",
+  heroLine2: "ཁྱོད་རའི་ལག་པར།",
+  heroBody: "ཞབས་ཏོག་ག་ར་གི་དོན་ལུ་ Bhutan NDI གློག་རིམ་ གཅིག་ཨིན། ག་ཅི་བརྗེ་སོར་འབད་ནི་ཨིན་ན་ ཁྱོད་ཀྱིས་ གདམ་ཁ་རྐྱབ་ཨིནམ་དང་ ཁྱོད་ཀྱི་ ཆོག་མཆན་མེད་པར་ ག་ནི་ཡང་ བརྗེ་སོར་མི་འབད།",
+  haveAppOnDevice: "བརྒྱུད་འཕྲིན་འདི་ཐོག་ Bhutan NDI གློག་རིམ་ ཡོད་ག? {open}",
+  openNdiApp: "Bhutan NDI གློག་རིམ་ ཁ་ཕྱེ།",
+  copyright: en.copyright,
 
   scanned: "སྐེན་འབད་ཡི།",
   scannedBody: "ཁྱོད་ཀྱི་ Bhutan NDI གློག་རིམ་ནང་ ཁས་ལེན་ ཡང་ན་ ཁས་མ་ལེན་འབད།",
