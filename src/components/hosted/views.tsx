@@ -280,6 +280,7 @@ export function Status({
   body,
   children,
   live = true,
+  roomyText = false,
 }: {
   mode: DeviceMode;
   icon: ReactNode;
@@ -288,6 +289,8 @@ export function Status({
   children?: ReactNode;
   /** A live region by default (the state changed). False on a page that never changes, such as Home. */
   live?: boolean;
+  /** 12px between heading and message instead of 8px (the home screen). */
+  roomyText?: boolean;
 }) {
   const web = mode === "web";
   const content = (
@@ -297,7 +300,7 @@ export function Status({
       aria-live={live ? "polite" : undefined}
     >
       {icon}
-      <div className="flex flex-col items-center gap-2">
+      <div className={cx("flex flex-col items-center", roomyText ? "gap-3" : "gap-2")}>
         <h1 className={cx("font-semibold leading-tight text-ink", web ? "text-[26px]" : "text-xl")}>{title}</h1>
         {body && (
           <p className={cx("text-muted", web ? "text-base leading-6" : "max-w-[400px] text-sm leading-[21px]")}>
@@ -352,16 +355,18 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
   if (mode === "web") {
     return (
       <WebLayout left="hero">
-        <Status mode="web" live={false} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
-          <hr className="h-px w-80 max-w-full border-0 bg-line" />
+        <Status mode="web" live={false} roomyText icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+          {/* 24px more above the divider, so the message stands on its own (48px in all). */}
+          <hr className="mt-6 h-px w-80 max-w-full border-0 bg-line" />
           <DownloadBlock />
         </Status>
       </WebLayout>
     );
   }
   return (
-    <Status mode="mobile" live={false} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
-      <Divider />
+    <Status mode="mobile" live={false} roomyText icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+      {/* 24px more above the divider (44px in all). */}
+      <Divider className="mt-6" />
       <MobileFooter />
     </Status>
   );
