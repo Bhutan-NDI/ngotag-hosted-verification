@@ -279,19 +279,22 @@ export function Status({
   title,
   body,
   children,
+  live = true,
 }: {
   mode: DeviceMode;
   icon: ReactNode;
   title: ReactNode;
   body?: ReactNode;
   children?: ReactNode;
+  /** A live region by default (the state changed). False on a page that never changes, such as Home. */
+  live?: boolean;
 }) {
   const web = mode === "web";
   const content = (
     <div
       className={cx("animate-ndi-fade flex flex-col items-center text-center", web ? "w-full max-w-[460px] gap-6" : "gap-5")}
-      role="status"
-      aria-live="polite"
+      role={live ? "status" : undefined}
+      aria-live={live ? "polite" : undefined}
     >
       {icon}
       <div className="flex flex-col items-center gap-2">
@@ -349,7 +352,7 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
   if (mode === "web") {
     return (
       <WebLayout left="hero">
-        <Status mode="web" icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+        <Status mode="web" live={false} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
           <hr className="h-px w-80 max-w-full border-0 bg-line" />
           <DownloadBlock />
         </Status>
@@ -357,7 +360,7 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
     );
   }
   return (
-    <Status mode="mobile" icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+    <Status mode="mobile" live={false} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
       <Divider />
       <MobileFooter />
     </Status>
