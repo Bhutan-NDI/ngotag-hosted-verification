@@ -102,6 +102,10 @@ export interface Messages {
   /** The bare address (/), opened with no request. */
   homeTitle: string;
   homeBody: string;
+
+  /** Any other unknown address (not /, /v/…): the site's 404. */
+  pageNotFoundTitle: string;
+  pageNotFoundBody: string;
   reload: string;
 }
 
@@ -187,6 +191,8 @@ const en: Messages = {
   // Draft, pending Kezang's final copy (ndi-docs#62).
   homeTitle: "Bhutan NDI verification",
   homeBody: "To verify, start from the website or app you are signing in to.",
+  pageNotFoundTitle: "Page not found",
+  pageNotFoundBody: "This address doesn't exist. To verify, start from the website or app you are signing in to.",
 };
 
 const dz: Messages = {
@@ -271,6 +277,8 @@ const dz: Messages = {
   // English until Kezang's Dzongkha copy arrives (ndi-docs#62).
   homeTitle: en.homeTitle,
   homeBody: en.homeBody,
+  pageNotFoundTitle: en.pageNotFoundTitle,
+  pageNotFoundBody: en.pageNotFoundBody,
 };
 
 export const messages: Record<Lang, Messages> = { en, dz };

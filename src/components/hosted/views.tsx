@@ -367,6 +367,25 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
   );
 }
 
+/**
+ * The site's 404: an address that is neither the home screen (/) nor a request link (/v/…). Not the
+ * "request no longer available" screen, which is about a request; a /v/ link with a bad id keeps that.
+ */
+export function PageNotFound({ mode }: { mode: DeviceMode }) {
+  const { t } = useI18n();
+  const web = mode === "web";
+  const status = (
+    <Status
+      mode={mode}
+      live={false}
+      icon={<StatusIcon name="link-off" size={web ? 72 : 56} />}
+      title={t.pageNotFoundTitle}
+      body={t.pageNotFoundBody}
+    />
+  );
+  return web ? <WebLayout left="hero">{status}</WebLayout> : status;
+}
+
 /* ------------------------------------------------------------------------ */
 /* Router                                                                    */
 /* ------------------------------------------------------------------------ */
