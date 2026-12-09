@@ -339,6 +339,31 @@ function BackButton({
   );
 }
 
+/**
+ * The bare address (/): someone typed it, for example to check the page is genuine. There is no
+ * request, so no request logic: the brand, what this page is for, and the usual footer (download,
+ * support, language toggle). Other unknown paths stay on Not found.
+ */
+export function HomeScreen({ mode }: { mode: DeviceMode }) {
+  const { t } = useI18n();
+  if (mode === "web") {
+    return (
+      <WebLayout left="hero">
+        <Status mode="web" icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+          <hr className="h-px w-80 max-w-full border-0 bg-line" />
+          <DownloadBlock />
+        </Status>
+      </WebLayout>
+    );
+  }
+  return (
+    <Status mode="mobile" icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+      <Divider />
+      <MobileFooter />
+    </Status>
+  );
+}
+
 /* ------------------------------------------------------------------------ */
 /* Router                                                                    */
 /* ------------------------------------------------------------------------ */

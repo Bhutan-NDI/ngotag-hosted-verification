@@ -98,6 +98,10 @@ export interface Messages {
 
   errorTitle: string;
   errorBody: string;
+
+  /** The bare address (/), opened with no request. */
+  homeTitle: string;
+  homeBody: string;
   reload: string;
 }
 
@@ -179,6 +183,10 @@ const en: Messages = {
   errorTitle: "Something went wrong",
   errorBody: "Please try again. If the problem continues, contact support.",
   reload: "Try again",
+
+  // Draft, pending Kezang's final copy (ndi-docs#62).
+  homeTitle: "Bhutan NDI verification",
+  homeBody: "To verify, start from the website or app you are signing in to.",
 };
 
 const dz: Messages = {
@@ -259,6 +267,10 @@ const dz: Messages = {
   errorTitle: "དཀའ་ངལ་ཅིག་ བྱུང་ཡི།",
   errorBody: "ལོག་འབད་རྩོལ་བསྐྱེད། དཀའ་ངལ་ མཇུག་མ་བསྡུ་བ་ཅིན་ རྒྱབ་སྐྱོར་ལུ་ འབྲེལ་བ་འཐབ།",
   reload: "ལོག་འབད་རྩོལ་བསྐྱེད།",
+
+  // English until Kezang's Dzongkha copy arrives (ndi-docs#62).
+  homeTitle: en.homeTitle,
+  homeBody: en.homeBody,
 };
 
 export const messages: Record<Lang, Messages> = { en, dz };

@@ -32,7 +32,10 @@ export function startServer(port = 0) {
     const { pathname } = new URL(req.url, "http://x");
     let file;
     let cache = "public, max-age=3600";
-    if (/^\/v\/[^/]+\/?$/.test(pathname)) {
+    if (pathname === "/") {
+      file = "index.html"; // the home screen, an entry file
+      cache = "no-store";
+    } else if (/^\/v\/[^/]+\/?$/.test(pathname)) {
       file = "v/_.html"; // the CDN rewrite
       cache = "no-store";
     } else if (pathname === "/config.json") {

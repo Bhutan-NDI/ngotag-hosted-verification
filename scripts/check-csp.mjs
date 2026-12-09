@@ -61,6 +61,8 @@ try {
   });
 
   const pages = [
+    // The bare address: the home screen, not Not found.
+    { path: "/", expect: "Bhutan NDI verification" },
     // An invalid id: the static HTML shows "Just a moment"; only running JS switches to not-found.
     { path: "/v/not-a-hosted-id?mode=web", expect: "no longer available" },
     // A well-formed id: JS loads config.json, then fails to reach the platform.
