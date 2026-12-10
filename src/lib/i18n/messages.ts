@@ -188,7 +188,6 @@ const en: Messages = {
   errorBody: "Please try again. If the problem continues, contact support.",
   reload: "Try again",
 
-  // Draft, pending Kezang's final copy (ndi-docs#62).
   homeTitle: "Bhutan NDI verification",
   homeBody: "To verify, start from the website or app you are signing in to.",
   pageNotFoundTitle: "Page not found",
@@ -274,7 +273,7 @@ const dz: Messages = {
   errorBody: "ལོག་འབད་རྩོལ་བསྐྱེད། དཀའ་ངལ་ མཇུག་མ་བསྡུ་བ་ཅིན་ རྒྱབ་སྐྱོར་ལུ་ འབྲེལ་བ་འཐབ།",
   reload: "ལོག་འབད་རྩོལ་བསྐྱེད།",
 
-  // English until Kezang's Dzongkha copy arrives (ndi-docs#62).
+  // Dzongkha pending; English shown.
   homeTitle: en.homeTitle,
   homeBody: en.homeBody,
   pageNotFoundTitle: en.pageNotFoundTitle,

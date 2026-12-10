@@ -346,16 +346,14 @@ function BackButton({
 }
 
 /**
- * The bare address (/): someone typed it, for example to check the page is genuine. There is no
- * request, so no request logic: the brand, what this page is for, and the usual footer (download,
- * support, language toggle). Other unknown paths stay on Not found.
+ * A screen with no request behind it (the home screen and Page not found): icon, heading, line, then
+ * the download and support footer, which are the only useful links when there is no request to return to.
  */
-export function HomeScreen({ mode }: { mode: DeviceMode }) {
-  const { t } = useI18n();
+function NoRequestScreen({ mode, icon, title, body }: { mode: DeviceMode; icon: ReactNode; title: ReactNode; body: ReactNode }) {
   if (mode === "web") {
     return (
       <WebLayout left="hero">
-        <Status mode="web" live={false} roomyText icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+        <Status mode="web" live={false} roomyText icon={icon} title={title} body={body}>
           {/* 24px more above the divider, so the message stands on its own (48px in all). */}
           <hr className="mt-6 h-px w-80 max-w-full border-0 bg-line" />
           <DownloadBlock />
@@ -364,7 +362,7 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
     );
   }
   return (
-    <Status mode="mobile" live={false} roomyText icon={<NdiMark />} title={t.homeTitle} body={t.homeBody}>
+    <Status mode="mobile" live={false} roomyText icon={icon} title={title} body={body}>
       {/* 24px more above the divider (44px in all). */}
       <Divider className="mt-6" />
       <MobileFooter />
@@ -372,24 +370,23 @@ export function HomeScreen({ mode }: { mode: DeviceMode }) {
   );
 }
 
-/**
- * The site's 404: an address that is neither the home screen (/) nor a request link (/v/…). Not the
- * "request no longer available" screen, which is about a request; a /v/ link with a bad id keeps that.
- */
+/** The bare address (/), opened with no request id. */
+export function HomeScreen({ mode }: { mode: DeviceMode }) {
+  const { t } = useI18n();
+  return <NoRequestScreen mode={mode} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody} />;
+}
+
+/** The site 404: any address other than / and /v/… (a bad /v/ id shows "This request is no longer available"). */
 export function PageNotFound({ mode }: { mode: DeviceMode }) {
   const { t } = useI18n();
-  const web = mode === "web";
-  const status = (
-    <Status
+  return (
+    <NoRequestScreen
       mode={mode}
-      live={false}
-      // A page with a question mark, not the broken link of "This request is no longer available".
-      icon={<StatusIcon name="file-question" size={web ? 72 : 56} />}
+      icon={<StatusIcon name="file-question" size={mode === "web" ? 72 : 56} />}
       title={t.pageNotFoundTitle}
       body={t.pageNotFoundBody}
     />
   );
-  return web ? <WebLayout left="hero">{status}</WebLayout> : status;
 }
 
 /* ------------------------------------------------------------------------ */
