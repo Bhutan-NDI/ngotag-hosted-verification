@@ -383,7 +383,8 @@ export function PageNotFound({ mode }: { mode: DeviceMode }) {
     <Status
       mode={mode}
       live={false}
-      icon={<StatusIcon name="link-off" size={web ? 72 : 56} />}
+      // A page with a question mark, not the broken link of "This request is no longer available".
+      icon={<StatusIcon name="file-question" size={web ? 72 : 56} />}
       title={t.pageNotFoundTitle}
       body={t.pageNotFoundBody}
     />
