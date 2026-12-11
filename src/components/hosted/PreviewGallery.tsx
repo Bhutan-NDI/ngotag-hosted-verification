@@ -4,10 +4,12 @@ import { useState } from "react";
 import type { View } from "@/lib/flow";
 import type { DeviceMode, PublicSession } from "@/lib/types";
 import { cx } from "./ui";
-import { StateView } from "./views";
+import { HomeScreen, PageNotFound, StateView } from "./views";
 
 /** Figma numbering, so each tile can be checked against its frame. */
-const SCREENS: { view: View; label: string; web: boolean }[] = [
+const SCREENS: { view: View | "home" | "page-not-found"; label: string; web: boolean }[] = [
+  { view: "home", label: "Home · bare address (/)", web: true },
+  { view: "page-not-found", label: "404 · Unknown address", web: true },
   { view: "loading", label: "2 · Loading", web: true },
   { view: "ready", label: "3 · Ready", web: true },
   { view: "opening", label: "4 · Opening wallet", web: false },
@@ -82,7 +84,13 @@ export function PreviewGallery() {
                 mode === "mobile" ? "ndi-phone w-[390px] max-w-full bg-canvas px-4 py-8" : "ndi-web-canvas w-[1440px] max-w-full p-14",
               )}
             >
-              <StateView view={view} mode={mode} session={demoSession(view)} onShowQr={() => {}} onHideQr={() => {}} />
+              {view === "home" ? (
+                <HomeScreen mode={mode} />
+              ) : view === "page-not-found" ? (
+                <PageNotFound mode={mode} />
+              ) : (
+                <StateView view={view} mode={mode} session={demoSession(view)} onShowQr={() => {}} onHideQr={() => {}} />
+              )}
             </div>
           </figure>
         ))}

@@ -23,6 +23,7 @@ const DARK_VARIANTS = new Set([
   "chevron-up-disabled.svg",
   "icon-circle-x.svg",
   "icon-clock.svg",
+  "icon-file-question.svg",
   "icon-hourglass.svg",
   "icon-link-off.svg",
   "icon-new-tab.svg",
@@ -75,6 +76,7 @@ export function Asset({
 export type StatusIconName =
   | "hourglass"
   | "clock"
+  | "file-question"
   | "link-off"
   | "circle-x"
   | "triangle-alert"
