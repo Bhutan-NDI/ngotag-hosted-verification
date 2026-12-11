@@ -279,22 +279,28 @@ export function Status({
   title,
   body,
   children,
+  live = true,
+  roomyText = false,
 }: {
   mode: DeviceMode;
   icon: ReactNode;
   title: ReactNode;
   body?: ReactNode;
   children?: ReactNode;
+  /** A live region by default (the state changed). False on a page that never changes, such as Home. */
+  live?: boolean;
+  /** 12px between heading and message instead of 8px (the home screen). */
+  roomyText?: boolean;
 }) {
   const web = mode === "web";
   const content = (
     <div
       className={cx("animate-ndi-fade flex flex-col items-center text-center", web ? "w-full max-w-[460px] gap-6" : "gap-5")}
-      role="status"
-      aria-live="polite"
+      role={live ? "status" : undefined}
+      aria-live={live ? "polite" : undefined}
     >
       {icon}
-      <div className="flex flex-col items-center gap-2">
+      <div className={cx("flex flex-col items-center", roomyText ? "gap-3" : "gap-2")}>
         <h1 className={cx("font-semibold leading-tight text-ink", web ? "text-[26px]" : "text-xl")}>{title}</h1>
         {body && (
           <p className={cx("text-muted", web ? "text-base leading-6" : "max-w-[400px] text-sm leading-[21px]")}>
@@ -336,6 +342,50 @@ function BackButton({
     <PrimaryLink href={returnHref(session, reason)} className={web ? "h-[57px] rounded-full text-[17px]" : undefined}>
       <Fmt text={label ?? t.returnTo} values={{ host: session.returnHost }} />
     </PrimaryLink>
+  );
+}
+
+/**
+ * A screen with no request behind it (the home screen and Page not found): icon, heading, line, then
+ * the download and support footer, which are the only useful links when there is no request to return to.
+ */
+function NoRequestScreen({ mode, icon, title, body }: { mode: DeviceMode; icon: ReactNode; title: ReactNode; body: ReactNode }) {
+  if (mode === "web") {
+    return (
+      <WebLayout left="hero">
+        <Status mode="web" live={false} roomyText icon={icon} title={title} body={body}>
+          {/* 24px more above the divider, so the message stands on its own (48px in all). */}
+          <hr className="mt-6 h-px w-80 max-w-full border-0 bg-line" />
+          <DownloadBlock />
+        </Status>
+      </WebLayout>
+    );
+  }
+  return (
+    <Status mode="mobile" live={false} roomyText icon={icon} title={title} body={body}>
+      {/* 24px more above the divider (44px in all). */}
+      <Divider className="mt-6" />
+      <MobileFooter />
+    </Status>
+  );
+}
+
+/** The bare address (/), opened with no request id. */
+export function HomeScreen({ mode }: { mode: DeviceMode }) {
+  const { t } = useI18n();
+  return <NoRequestScreen mode={mode} icon={<NdiMark />} title={t.homeTitle} body={t.homeBody} />;
+}
+
+/** The site 404: any address other than / and /v/… (a bad /v/ id shows "This request is no longer available"). */
+export function PageNotFound({ mode }: { mode: DeviceMode }) {
+  const { t } = useI18n();
+  return (
+    <NoRequestScreen
+      mode={mode}
+      icon={<StatusIcon name="file-question" size={mode === "web" ? 72 : 56} />}
+      title={t.pageNotFoundTitle}
+      body={t.pageNotFoundBody}
+    />
   );
 }
 

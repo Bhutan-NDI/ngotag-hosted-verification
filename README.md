@@ -123,6 +123,7 @@ To try the production build locally: `npm run build && npm run serve` serves `ou
 
 | Path | Rule |
 |---|---|
+| `/` | Serve `/index.html` (the home screen, for someone who types the bare address). `Cache-Control: no-store`. |
 | `/v/*` | Rewrite to `/v/_.html` (the entry file; the browser reads the hostedId from the URL). `Cache-Control: no-store`. |
 | `/config.json` | Per environment, managed only by that environment's deploy, never by a release. `Cache-Control: no-store`. |
 | `/_next/static/*` | Content-hashed: `Cache-Control: public, max-age=31536000, immutable` |
@@ -140,7 +141,7 @@ To try the production build locally: `npm run build && npm run serve` serves `ou
 [scripts/serve-out.mjs](scripts/serve-out.mjs) implements exactly these rules, as the reference for the CDN configuration.
 
 **Releases:**
-- Upload `_next/static/*` first, then switch the entry files (`v/_.html`, `404.html`) atomically. Roll back by switching back.
+- Upload `_next/static/*` first, then switch the entry files (`index.html`, `v/_.html`, `404.html`) atomically. Roll back by switching back.
 - `config.json` is never part of a release upload. The build doesn't contain one (the CSP step fails the build if it does), so uploading the whole `out/` folder can't overwrite the environment's config.
 - Keep the previous release's `_next/static/*` for at least the longest request lifetime, so an open page never loses its scripts.
 

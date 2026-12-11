@@ -98,6 +98,14 @@ export interface Messages {
 
   errorTitle: string;
   errorBody: string;
+
+  /** The bare address (/), opened with no request. */
+  homeTitle: string;
+  homeBody: string;
+
+  /** Any other unknown address (not /, /v/…): the site's 404. */
+  pageNotFoundTitle: string;
+  pageNotFoundBody: string;
   reload: string;
 }
 
@@ -179,6 +187,11 @@ const en: Messages = {
   errorTitle: "Something went wrong",
   errorBody: "Please try again. If the problem continues, contact support.",
   reload: "Try again",
+
+  homeTitle: "Bhutan NDI verification",
+  homeBody: "To verify, start from the website or app you are signing in to.",
+  pageNotFoundTitle: "Page not found",
+  pageNotFoundBody: "This address doesn't exist. To verify, start from the website or app you are signing in to.",
 };
 
 const dz: Messages = {
@@ -259,6 +272,12 @@ const dz: Messages = {
   errorTitle: "དཀའ་ངལ་ཅིག་ བྱུང་ཡི།",
   errorBody: "ལོག་འབད་རྩོལ་བསྐྱེད། དཀའ་ངལ་ མཇུག་མ་བསྡུ་བ་ཅིན་ རྒྱབ་སྐྱོར་ལུ་ འབྲེལ་བ་འཐབ།",
   reload: "ལོག་འབད་རྩོལ་བསྐྱེད།",
+
+  // Dzongkha pending; English shown.
+  homeTitle: en.homeTitle,
+  homeBody: en.homeBody,
+  pageNotFoundTitle: en.pageNotFoundTitle,
+  pageNotFoundBody: en.pageNotFoundBody,
 };
 
 export const messages: Record<Lang, Messages> = { en, dz };
